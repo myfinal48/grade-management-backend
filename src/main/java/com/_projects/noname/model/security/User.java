@@ -51,7 +51,7 @@ public class User implements UserDetails {
     private String lastName;
 
     @NotNull(message = "Role cannot be null")
-    @Enumerated(EnumType.STRING) // Store enum names (ADMIN, DOCTOR, SECRETARY) in the DB
+    @Enumerated(EnumType.STRING) // Store enum names (ADMIN, USER) in the DB
     @Column(nullable = false)
     private Role role;
 

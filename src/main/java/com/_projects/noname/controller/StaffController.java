@@ -20,7 +20,7 @@ public class StaffController {
 
     private final UserService userService;
 
-    // Endpoint specifically for getting doctors, accessible by multiple roles
+    // Endpoint specifically for getting users, accessible by multiple roles
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')") // Allow relevant roles
     public ResponseEntity<List<User>> getAllStaff() {
@@ -29,13 +29,13 @@ public class StaffController {
         return ResponseEntity.ok(staff);
     }
 
-    // Endpoint specifically for getting doctors, accessible by multiple roles
+    // Endpoint specifically for getting users, accessible by multiple roles
     @GetMapping("/{role}")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')") // Allow relevant roles
-    public ResponseEntity<List<User>> getDoctorsByRole(@PathVariable Role role) {
-        List<User> doctors = userService.getUsersByRole(role);
+    public ResponseEntity<List<User>> getStaffByRole(@PathVariable Role role) {
+        List<User> staff = userService.getUsersByRole(role);
         // Consider returning a simpler DTO instead of the full User object if needed
-        return ResponseEntity.ok(doctors);
+        return ResponseEntity.ok(staff);
     }
 
     // Could add endpoints for other roles or staff lists here if needed
