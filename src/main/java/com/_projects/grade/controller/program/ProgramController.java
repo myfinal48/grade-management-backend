@@ -13,14 +13,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 
 @RestController
-@RequestMapping("/api/programs")
+@RequestMapping("/api/v1/programs")
 @Tag(name = "Program Management", description = "Endpoints for managing academic programs")
 public class ProgramController {
 
@@ -30,7 +29,7 @@ public class ProgramController {
         this.programService = programService;
     }
 
-    @PostMapping
+    @PostMapping("/create")
     /**
      * Create a new academic program.
      * @param programDTO The details of the program to create.
@@ -51,5 +50,41 @@ public class ProgramController {
         
         ProgramDTO createdProgram = programService.createProgram(programDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdProgram);
+    }
+
+    /**
+     * Get all programs.
+     * @return List of all programs.
+     */
+    @Operation(summary = "Get all programs", description = "Retrieves a list of all academic programs")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Programs retrieved successfully")
+    })
+    @GetMapping
+    public ResponseEntity<List<ProgramDTO>> getAllPrograms() {
+        List<ProgramDTO> programs = programService.getAllPrograms();
+        return ResponseEntity.ok(programs);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Retrieve a program by its ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Program not found",
+                    content = @Content(schema = @Schema(implementation = ProgramDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Program not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<ProgramDTO> getProgramById(
+            @Parameter(
+                    name = "id",
+                    description = "ID of the program to retrieve",
+                    required = true,
+                    example = "1",
+                    schema = @Schema(type = "integer", format = "int64")
+            )
+            @PathVariable("id") Long programId) {
+
+        ProgramDTO program = programService.getProgramById(programId);
+        return ResponseEntity.ok(program);
     }
 }
