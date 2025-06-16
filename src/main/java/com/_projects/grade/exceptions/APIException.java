@@ -1,7 +1,6 @@
 package com._projects.grade.exceptions;
 
 public class APIException extends RuntimeException {
-    // To verify if category name exists
     private static final long serialVersionUID = 1L;
 
     public APIException() {
