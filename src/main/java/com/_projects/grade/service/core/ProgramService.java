@@ -9,5 +9,8 @@ public interface ProgramService {
     ProgramDTO createProgram(ProgramDTO programDTO);
     List<ProgramDTO> getAllPrograms();
     ProgramDTO getProgramById(Long programId);
+    ProgramDTO updateProgram(Long programId, ProgramDTO updatedProgram);
+    ProgramDTO deleteProgram(Long programId);
+
 
 }
