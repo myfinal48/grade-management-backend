@@ -1,0 +1,10 @@
+package com._projects.grade.model.security;
+
+/**
+ * Enum representing the different user roles in the application.
+ */
+public enum Role {
+    ADMIN,
+    TEACHER,
+    STUDENT
+}
