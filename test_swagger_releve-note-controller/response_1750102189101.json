@@ -1,0 +1,63 @@
+{
+  "nom": "Jean Mahamat",
+  "matricule": "2024CM001",
+  "filiere": "Informatique",
+  "niveau": "L3",
+  "anneeUniversitaire": "2024/2025",
+  "semestre": "S5",
+  "notes": [
+    {
+      "codeUe": "INF301",
+      "matiereName": "Algorithmique avancée",
+      "valeur": 16,
+      "credit": 6,
+      "mention": "Excellent"
+    },
+    {
+      "codeUe": "INF302",
+      "matiereName": "Bases de données",
+      "valeur": 14,
+      "credit": 6,
+      "mention": "Très Bien"
+    },
+    {
+      "codeUe": "INF303",
+      "matiereName": "Développement Web",
+      "valeur": 18,
+      "credit": 6,
+      "mention": "Excellent"
+    },
+    {
+      "codeUe": "MATH205",
+      "matiereName": "Maths discrètes",
+      "valeur": 12,
+      "credit": 3,
+      "mention": "Bien"
+    },
+    {
+      "codeUe": "ANG101",
+      "matiereName": "Anglais technique",
+      "valeur": 15,
+      "credit": 3,
+      "mention": "Très Bien"
+    },
+    {
+      "codeUe": "PROJ401",
+      "matiereName": "Projet intégrateur",
+      "valeur": 17,
+      "credit": 6,
+      "mention": "Excellent"
+    }
+  ],
+  "creditsInscrits": 30,
+  "creditsValides": 30,
+  "moyenneGenerale": 15.7,
+  "mentionGenerale": "Très Bien",
+  "resultat": "Admis",
+  "totalCreditsValides": 150,
+  "moyenneCumulative": 14.2,
+  "appreciation": "Excellente performance en programmation. Continue sur cette voie !",
+  "signatureResponsable": "Pr. Moundou Abakar",
+  "dateSignature": "2025-06-16",
+  "reference": "Releve-L3-Inf-20242025-S5-2024CM001"
+}
