@@ -4,6 +4,7 @@ import com._projects.grade.dto.program.ProgramDTO;
 import com._projects.grade.service.core.ProgramService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -66,7 +67,7 @@ public class ProgramController {
         return ResponseEntity.ok(programs);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{programId}")
     @Operation(summary = "Retrieve a program by its ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Program not found",
@@ -87,4 +88,67 @@ public class ProgramController {
         ProgramDTO program = programService.getProgramById(programId);
         return ResponseEntity.ok(program);
     }
+
+    /**
+     * Updates an existing academic program.
+     *
+     * @param id The unique identifier of the program to update
+     * @param programDTO The updated program data
+     * @return ResponseEntity containing the updated program DTO
+     *
+     */
+    @PutMapping("/{programId}")
+    @Operation(summary = "Update an existing program")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Program successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "404", description = "Program not found"),
+            @ApiResponse(responseCode = "409", description = "Program name already exists")
+    })
+    public ResponseEntity<ProgramDTO> updateProgram(
+            @Parameter(description = "ID of the program to update", required = true)
+            @PathVariable("programId") Long programId,
+
+            @Parameter(description = "New program data", required = true)
+            @Valid @RequestBody ProgramDTO programDTO) {
+
+        ProgramDTO updatedProgram = programService.updateProgram(programId, programDTO);
+        return ResponseEntity.ok(updatedProgram);
+    }
+
+    /**
+     * Deletes an academic program by its ID.
+     *
+     * This endpoint removes a program from the system and returns the deleted program's data.
+     * If the program has associated levels or other dependencies, they will also be deleted
+     * due to the cascade relationship defined in the entity.
+     *
+     * @param programId The unique identifier of the program to delete
+     * @return ResponseEntity containing the deleted program DTO
+     */
+    @DeleteMapping("/{programId}")
+    @Operation(summary = "Delete a program by ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Program successfully deleted",
+                    content = @Content(schema = @Schema(implementation = ProgramDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Program not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<ProgramDTO> deleteProgram(
+            @Parameter(
+                    name = "programId",
+                    description = "ID of the program to delete",
+                    required = true,
+                    example = "1",
+                    in = ParameterIn.PATH,
+                    schema = @Schema(type = "integer", format = "int64")
+            )
+            @PathVariable Long programId) {
+
+        ProgramDTO deletedProgram = programService.deleteProgram(programId);
+        return ResponseEntity.ok(deletedProgram);
+    }
+
+
 }
