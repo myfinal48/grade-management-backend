@@ -33,14 +33,17 @@ public class LevelDTO {
     private String name;
 
     /**
-     * Foreign key reference to the associated Program.
-     * Used to establish the relationship between Level and Program.
+     * Foreign key reference to the associated major.
+     * Used to establish the relationship between Level and major.
      */
     @Schema(hidden = true)
-    @NotNull(message = "Program ID is required")
+    @NotNull(message = "major ID is required")
     private Long programId;
 
-    @Schema(description = "Name of the associated program", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY)
     private String programName;
+
+
+
 }
 

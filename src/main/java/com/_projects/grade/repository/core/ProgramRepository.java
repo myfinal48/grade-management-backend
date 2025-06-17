@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface ProgramRepository extends JpaRepository<Program, Long> {
-    Optional<Program> findByName( String name);
+    Optional<Program> findByName(String name);
 
     boolean existsByName(String name);
 }
