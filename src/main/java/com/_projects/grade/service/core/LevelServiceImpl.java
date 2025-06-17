@@ -161,15 +161,15 @@ public class LevelServiceImpl implements LevelService {
             throw new IllegalArgumentException("Level ID and Program ID must not be null");
         }
 
-        // 1. Vérifie si le niveau existe
+
         Level existingLevel = levelRepository.findById(levelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Level", "id", levelId));
 
-        // 2. Vérifie si le nouveau programme existe
+
         Program newProgram = programRepository.findById(programId)
                 .orElseThrow(() -> new ResourceNotFoundException("Program", "id", programId));
 
-        // 3. Si le nom a changé, on vérifie qu'il n'existe pas déjà dans ce programme
+
         if (!existingLevel.getName().equals(levelDTO.getName()) ||
                 !existingLevel.getProgram().getId().equals(programId)) {
             levelRepository.findByProgramIdAndName(programId, levelDTO.getName())
@@ -179,7 +179,6 @@ public class LevelServiceImpl implements LevelService {
                     });
         }
 
-        // 4. Mise à jour des données
         existingLevel.setName(levelDTO.getName());
         existingLevel.setProgram(newProgram);
 
