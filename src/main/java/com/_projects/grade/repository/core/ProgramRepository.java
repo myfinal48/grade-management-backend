@@ -1,4 +1,4 @@
-package com._projects.grade.repository;
+package com._projects.grade.repository.core;
 
 import com._projects.grade.model.program.Program;
 import org.springframework.data.jpa.repository.JpaRepository;
