@@ -5,7 +5,7 @@ import com._projects.grade.exceptions.APIException;
 import com._projects.grade.exceptions.DuplicateEntityException;
 import com._projects.grade.exceptions.ResourceNotFoundException;
 import com._projects.grade.model.program.Program;
-import com._projects.grade.repository.ProgramRepository;
+import com._projects.grade.repository.core.ProgramRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
