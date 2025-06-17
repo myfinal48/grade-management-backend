@@ -4,6 +4,8 @@ import com._projects.grade.dto.program.LevelDTO;
 import com._projects.grade.service.core.LevelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,17 +25,19 @@ public class LevelController {
     private final LevelService levelService;
 
 
-    @Operation(summary = "Create a new level")
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Level created successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid input"),
-        @ApiResponse(responseCode = "404", description = "Program not found")
-    })
-    @PostMapping("/programs/{programId}/create-level")
+    @PostMapping("/create-level")
+    @Operation(summary = "Create a new level",
+            description = "Creates a new level associated with a specific academic major",
+            responses = {
+                    @ApiResponse(responseCode = "201", description = "level created successfully",
+                            content = @Content(schema = @Schema(implementation = LevelDTO.class))),
+                    @ApiResponse(responseCode = "404", description = "Associated level not found"),
+                    @ApiResponse(responseCode = "400", description = "Invalid input data")
+            })
     public ResponseEntity<LevelDTO> createLevel(
-            @PathVariable Long programId,
-            @Valid @RequestBody LevelDTO levelDTO) {
-        LevelDTO createdLevel = levelService.createLevel(programId, levelDTO);
+            @RequestBody @Parameter(description = "level data to create", required = true) LevelDTO levelDTO,
+            @RequestParam @Parameter(description = "ID of the associated academic major", required = true) Long programId) {
+        LevelDTO createdLevel = levelService.createLevel(programId,levelDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdLevel);
     }
 
@@ -64,14 +68,23 @@ public class LevelController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     public ResponseEntity<LevelDTO> updateLevel(
+            @PathVariable("levelId")
             @Parameter(description = "ID of the level to update", required = true)
-            @PathVariable("levelId") Long levelId,
-            @Parameter(description = "Updated level details", required = true)
-            @Valid @RequestBody LevelDTO levelDTO) {
+            Long levelId,
 
-        LevelDTO updatedLevel = levelService.updateLevel(levelId, levelDTO);
+            @RequestParam("programId")
+            @Parameter(description = "ID of the associated program", required = true)
+            Long programId,
+
+            @RequestBody
+            @Valid
+            @Parameter(description = "Updated level details", required = true)
+            LevelDTO levelDTO
+    ) {
+        LevelDTO updatedLevel = levelService.updateLevel(programId, levelId, levelDTO);
         return ResponseEntity.ok(updatedLevel);
     }
+
 
     @GetMapping("/{levelId}")
     @Operation(
