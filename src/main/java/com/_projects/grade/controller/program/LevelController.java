@@ -4,6 +4,8 @@ import com._projects.grade.dto.program.LevelDTO;
 import com._projects.grade.service.core.LevelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -90,6 +92,14 @@ public class LevelController {
         LevelDTO level = levelService.getLevelById(id);
         return ResponseEntity.ok(level);
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a level")
+    public ResponseEntity<Void> deleteLevel(@PathVariable Long id) {
+        levelService.deleteLevel(id);
+        return ResponseEntity.noContent().build();
+    }
+
 
 
 
