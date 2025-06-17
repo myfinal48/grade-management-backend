@@ -8,7 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,6 +22,45 @@ public class ReleveNoteServiceImpl implements ReleveNoteService {
     public ReleveNoteServiceImpl(MoyenneCalculator calculator) {
         this.calculator = calculator;
     }
+
+    @Override
+    public List<ReleveNoteDTO> genererRelevesTousEtudiants() {
+        // Simulation de 3 étudiants
+        return Arrays.asList(
+                genererReleveMock(1L, 5L),
+                genererReleveMock(2L, 5L),
+                genererReleveMock(3L, 5L)
+        );
+    }
+
+    @Override
+    public List<ReleveNoteDTO> genererRelevesParAnnee(Long etudiantId, String anneeUniversitaire) {
+        // Simule 2 semestres pour une année
+        return Arrays.asList(
+                genererReleveMock(etudiantId, 5L), // Semestre 1 (ex: S5)
+                genererReleveMock(etudiantId, 6L)  // Semestre 2 (ex: S6)
+        );
+    }
+
+    // Rendre genererReleveMock dynamique
+    private String getNomEtudiant(Long etudiantId) {
+        Map<Long, String> noms = Map.of(
+                1L, "Jean Mahamat",
+                2L, "Marie Dupont",
+                3L, "Paul Martin"
+        );
+        return noms.getOrDefault(etudiantId, "Étudiant Inconnu");
+    }
+
+    private String getMatricule(Long etudiantId) {
+        Map<Long, String> matricules = Map.of(
+                1L, "2024CM001",
+                2L, "2024CM002",
+                3L, "2024CM003"
+        );
+        return matricules.getOrDefault(etudiantId, "MAT-INCONNU");
+    }
+
 
     @Override
     public ReleveNoteDTO genererReleveMock(Long etudiantId, Long semestreId) {
@@ -77,12 +118,12 @@ public class ReleveNoteServiceImpl implements ReleveNoteService {
 
         // 7. Construire le DTO complet
         return new ReleveNoteDTO(
-                "Jean Mahamat",
-                "2024CM001",
+                getNomEtudiant(etudiantId),
+                getMatricule(etudiantId),
                 "Informatique",
                 "L3",
                 "2024/2025",
-                "S5",
+                "S" + semestreId,
                 notesDto,
                 totalCredits,
                 creditsValides,
@@ -91,10 +132,10 @@ public class ReleveNoteServiceImpl implements ReleveNoteService {
                 resultat,
                 150,
                 14.2,
-                "Excellente performance en programmation. Continue sur cette voie !",
+                "Excellente performance",
                 "Pr. Moundou Abakar",
                 LocalDate.now(),
-                "Releve-L3-Inf-20242025-S5-2024CM001"
+                "Releve-L3-Inf-20242025-S" + semestreId + "-" + getMatricule(etudiantId)
         );
     }
 }

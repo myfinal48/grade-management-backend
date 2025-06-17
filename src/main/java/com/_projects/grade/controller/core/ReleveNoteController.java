@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/releves")
 public class ReleveNoteController {
@@ -21,6 +23,12 @@ public class ReleveNoteController {
         this.releveNoteService = releveNoteService;
     }
 
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<ReleveNoteDTO>> getRelevesTousEtudiants() {
+        return ResponseEntity.ok(releveNoteService.genererRelevesTousEtudiants());
+    }
+
     @GetMapping("/{etudiantId}/{semestreId}")
     @PreAuthorize("hasRole('TEACHER')")
     public ResponseEntity<ReleveNoteDTO> getReleve(
@@ -29,5 +37,17 @@ public class ReleveNoteController {
     ) {
         ReleveNoteDTO releve = releveNoteService.genererReleveMock(etudiantId, semestreId);
         return ResponseEntity.ok(releve);
+    }
+
+    // Endpoint 3: Un étudiant + année
+    @GetMapping("/{etudiantId}/annee/{anneeUniversitaire}")
+    @PreAuthorize("hasRole('TEACHER')")
+    public ResponseEntity<List<ReleveNoteDTO>> getRelevesParAnnee(
+            @PathVariable Long etudiantId,
+            @PathVariable String anneeUniversitaire
+    ) {
+        return ResponseEntity.ok(
+                releveNoteService.genererRelevesParAnnee(etudiantId, anneeUniversitaire)
+        );
     }
 }
