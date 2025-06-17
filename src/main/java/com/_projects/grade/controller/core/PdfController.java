@@ -1,47 +1,49 @@
 package com._projects.grade.controller.core;
 
+import com._projects.grade.dto.core.TranscriptPdfDto;
 import com._projects.grade.service.core.PdfGeneratorService;
-import com.itextpdf.text.DocumentException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
+import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v1/pdf-transcript")
 public class PdfController {
 
     private final PdfGeneratorService pdfGeneratorService;
 
-    public PdfController(PdfGeneratorService pdfGeneratorService) {
-        this.pdfGeneratorService = pdfGeneratorService;
-    }
-
     @GetMapping("/generate-multiple")
-    public ResponseEntity<byte[]> generateMultipleTranscripts() {
+    public ResponseEntity<byte[]> generateMultipleTranscripts(
+            @RequestParam(required = false) String level
+    ) {
         try {
-            ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(
-                    pdfGeneratorService.getAllTranscripts()
-            );
+            List<TranscriptPdfDto> transcripts;
 
-            byte[] zipBytes = zipStream.readAllBytes();
+            if (level != null) {
+                transcripts = pdfGeneratorService.getTranscriptsByLevel(level);
+            } else {
+                transcripts = pdfGeneratorService.getTranscriptsByLevel("all");
+            }
+
+            ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(transcripts);
 
             HttpHeaders headers = new HttpHeaders();
-            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=transcripts.zip");
+            headers.add("Content-Disposition", "attachment; filename=transcripts.zip");
 
-            return ResponseEntity.ok()
+            return ResponseEntity
+                    .ok()
                     .headers(headers)
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .body(zipBytes);
+                    .body(zipStream.readAllBytes());
 
-        } catch (DocumentException | RuntimeException e) {
-            return ResponseEntity.internalServerError()
-                    .body(("Erreur lors de la génération des relevés : " + e.getMessage()).getBytes());
         } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(("Erreur inconnue : " + e.getMessage()).getBytes());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
+
 }
