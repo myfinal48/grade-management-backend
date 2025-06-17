@@ -43,6 +43,7 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.getPassword())) // Encode password
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
+                .registrationNumber(request.getRegistrationNumber())
                 .role(request.getRole())
                 .build();
 
