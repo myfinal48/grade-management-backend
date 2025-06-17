@@ -1,6 +1,7 @@
 package com._projects.grade.service.core;
 
 import com._projects.grade.dto.program.LevelDTO;
+import com._projects.grade.exceptions.APIException;
 import com._projects.grade.exceptions.ResourceNotFoundException;
 import com._projects.grade.model.program.Level;
 import com._projects.grade.model.program.Program;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -92,6 +95,18 @@ public class LevelServiceImpl implements LevelService {
         Level savedLevel = levelRepository.save(level);
 
         return entityToDto(savedLevel);
+    }
+
+    @Override
+    @Transactional
+    public List<LevelDTO> getAllLevels() {
+        List<Level> levels = levelRepository.findAll();
+        if(levels.isEmpty()){
+            throw new APIException("No level create until now !");
+        }
+        return levelRepository.findAll().stream()
+                .map(this::entityToDto)
+                .collect(Collectors.toList());
     }
 
 }
