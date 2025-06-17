@@ -83,6 +83,33 @@ public class SemesterController {
         return ResponseEntity.ok(semesterDTO);
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a semester",
+            description = "Deletes a semester by its ID",
+            responses = {
+                    @ApiResponse(responseCode = "204", description = "Semester deleted successfully"),
+                    @ApiResponse(responseCode = "404", description = "Semester not found")
+            })
+    public ResponseEntity<Void> deleteSemester(
+            @PathVariable @Parameter(description = "ID of the semester to delete", required = true) Long id) {
+        semesterService.deleteSemester(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/by-level/{levelId}")
+    @Operation(summary = "Get semesters by academic level",
+            description = "Returns all semesters associated with a specific academic level",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "List of semesters for the level",
+                            content = @Content(schema = @Schema(implementation = SemesterDTO.class))),
+                    @ApiResponse(responseCode = "404", description = "Academic level not found")
+            })
+    public ResponseEntity<List<SemesterDTO>> getSemestersByLevel(
+            @PathVariable @Parameter(description = "ID of the academic level", required = true) Long levelId) {
+        List<SemesterDTO> semesters = semesterService.getSemestersByLevel(levelId);
+        return ResponseEntity.ok(semesters);
+    }
+
 
 
 
