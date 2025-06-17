@@ -20,15 +20,16 @@ public class PdfController {
 
     @GetMapping("/generate-multiple")
     public ResponseEntity<byte[]> generateMultipleTranscripts(
-            @RequestParam(required = false) String level
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String semester
     ) {
         try {
             List<TranscriptPdfDto> transcripts;
 
-            if (level != null) {
-                transcripts = pdfGeneratorService.getTranscriptsByLevel(level);
+            if (semester != null) {
+                transcripts = pdfGeneratorService.getTranscriptsBySemester(semester);
             } else {
-                transcripts = pdfGeneratorService.getTranscriptsByLevel("all");
+                transcripts = pdfGeneratorService.getTranscriptsBySemester("all");
             }
 
             ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(transcripts);

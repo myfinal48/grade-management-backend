@@ -244,8 +244,8 @@ public class PdfGeneratorService {
                 nameClean, dto.getStudentId(), dto.getLevel(), dto.getSemester());
     }
 
-    public List<TranscriptPdfDto> getTranscriptsByLevel(String level) {
-        List<Transcript> transcripts = transcriptRepository.findByLevel(level);
+    public List<TranscriptPdfDto> getTranscriptsBySemester(String semester) {
+        List<Transcript> transcripts = transcriptRepository.findBySemester(semester);
         return transcripts.stream()
                 .map(transcript -> TranscriptPdfDto.builder()
                         .studentName(transcript.getStudentName())
