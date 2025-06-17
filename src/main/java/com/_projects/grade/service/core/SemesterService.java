@@ -14,4 +14,8 @@ public interface SemesterService {
     SemesterDTO updateSemester(Long id, SemesterDTO semesterDTO);
 
     SemesterDTO getSemesterById(Long id);
+
+    void deleteSemester(Long id);
+
+    List<SemesterDTO> getSemestersByLevel(Long levelId);
 }

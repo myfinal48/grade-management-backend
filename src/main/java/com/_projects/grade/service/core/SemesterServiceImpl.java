@@ -123,6 +123,34 @@ public class SemesterServiceImpl implements SemesterService {
                 .orElseThrow(() -> new ResourceNotFoundException("Semester not found with id: " + id));
     }
 
+    /**
+     * Deletes a semester by its ID.
+     *
+     * This method removes a semester from the system after verifying it exists.
+     * Any associated data (like grades or assignments) may also be affected
+     * depending on the cascade settings in the entity relationships.
+     *
+     * @param id The unique identifier of the semester to delete
+     * @throws EntityNotFoundException if no semester with the given ID exists
+     */
+    @Override
+    public void deleteSemester(Long id) {
+        Semester semester = semesterRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Level not found with id " + id + " not found"));
+        semesterRepository.delete(semester);
+    }
+
+    @Override
+    public List<SemesterDTO> getSemestersByLevel(Long levelId) {
+        Level level = levelRepository.findById(levelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Level not found with id " + levelId + " not found"));
+
+        return semesterRepository.findByLevel(level)
+                .stream()
+                .map(semesterMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
 
 
 }
