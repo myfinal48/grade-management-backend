@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,7 +17,7 @@ import com._projects.grade.dto.core.CourseRequestData;
 import com._projects.grade.model.core.Course;
 import com._projects.grade.service.core.CourseService;
 
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -41,13 +42,13 @@ public class CourseController {
   }
 
   @PostMapping
-  public ResponseEntity<Course> createCourse(@RequestBody CourseRequestData data) {
+  public ResponseEntity<Course> createCourse(@RequestBody @Valid CourseRequestData data) {
     Course course = courseService.createCourse(data);
     return ResponseEntity.ok(course);
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<Course> updateCourse(@PathVariable Long id, @RequestBody CourseRequestData data) {
+  public ResponseEntity<Course> updateCourse(@PathVariable Long id, @RequestBody @Valid CourseRequestData data) {
     Course course = courseService.updateCourse(id, data);
     return ResponseEntity.ok(course);
   }
