@@ -1,7 +1,9 @@
 package com._projects.grade.service.core;
 
-import com._projects.grade.dto.core.TranscriptPdfDto;
 import com._projects.grade.dto.core.GradeDto;
+import com._projects.grade.dto.core.TranscriptPdfDto;
+import com._projects.grade.model.core.Transcript;
+import com._projects.grade.repository.core.TranscriptRepository;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import org.apache.commons.compress.utils.IOUtils;
@@ -13,11 +15,19 @@ import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 @Service
 public class PdfGeneratorService {
+
+    private final TranscriptRepository transcriptRepository;
+
+    // ✅ Injection du repository via constructeur
+    public PdfGeneratorService(TranscriptRepository transcriptRepository) {
+        this.transcriptRepository = transcriptRepository;
+    }
 
     public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto) throws DocumentException {
         Document document = new Document(PageSize.A4, 36, 36, 46, 46);
@@ -27,12 +37,11 @@ public class PdfGeneratorService {
             PdfWriter writer = PdfWriter.getInstance(document, out);
             document.open();
 
-            // En-tête avec logo et infos université
+            // En-tête
             PdfPTable headerTable = new PdfPTable(2);
             headerTable.setWidthPercentage(100);
             headerTable.setWidths(new float[]{1, 4});
 
-            // Logo
             InputStream logoStream = getClass().getClassLoader().getResourceAsStream("static/logo.png");
             if (logoStream != null) {
                 Image logo = Image.getInstance(IOUtils.toByteArray(logoStream));
@@ -44,7 +53,6 @@ public class PdfGeneratorService {
                 headerTable.addCell("");
             }
 
-            // Infos université
             Font universityFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
             Paragraph universityInfo = new Paragraph();
             universityInfo.add(new Chunk("PKFokam University of Excellence\n", universityFont));
@@ -67,35 +75,29 @@ public class PdfGeneratorService {
             title.setSpacingAfter(15f);
             document.add(title);
 
-            // Informations étudiant
+            // Infos étudiant
             Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
-            Paragraph studentHeader = new Paragraph("INFORMATIONS DE L'ÉTUDIANT", sectionFont);
-            studentHeader.setSpacingAfter(5f);
-            document.add(studentHeader);
+            document.add(new Paragraph("INFORMATIONS DE L'ÉTUDIANT", sectionFont));
+            document.add(new Paragraph("\n"));
 
             PdfPTable infoTable = new PdfPTable(2);
             infoTable.setWidthPercentage(100);
             infoTable.setWidths(new float[]{1, 3});
-
             addInfoRow(infoTable, "Name:", dto.getStudentName());
             addInfoRow(infoTable, "Student ID:", dto.getStudentId());
             addInfoRow(infoTable, "Program:", dto.getProgram());
             addInfoRow(infoTable, "Level:", dto.getLevel());
             addInfoRow(infoTable, "Academic Year:", dto.getAcademicYear());
             addInfoRow(infoTable, "Semester:", dto.getSemester());
-
             document.add(infoTable);
             document.add(Chunk.NEWLINE);
 
             // Tableau des notes
-            Paragraph notesHeader = new Paragraph("NOTES DU SEMESTRE", sectionFont);
-            notesHeader.setSpacingAfter(5f);
-            document.add(notesHeader);
-
+            document.add(new Paragraph("NOTES DU SEMESTRE", sectionFont));
+            document.add(new Paragraph("\n"));
             PdfPTable gradesTable = new PdfPTable(5);
             gradesTable.setWidthPercentage(100);
             gradesTable.setWidths(new float[]{1, 3, 1, 1, 2});
-
             addTableHeader(gradesTable, "Code UE");
             addTableHeader(gradesTable, "Matière");
             addTableHeader(gradesTable, "Crédits");
@@ -113,20 +115,15 @@ public class PdfGeneratorService {
             document.add(gradesTable);
             document.add(Chunk.NEWLINE);
 
-            // Résultats du semestre
-            Paragraph resultsHeader = new Paragraph("RÉSULTATS DU SEMESTRE", sectionFont);
-            resultsHeader.setSpacingAfter(5f);
-            document.add(resultsHeader);
-
+            // Résultats
+            document.add(new Paragraph("RÉSULTATS DU SEMESTRE", sectionFont));
             PdfPTable resultsTable = new PdfPTable(2);
             resultsTable.setWidthPercentage(100);
             resultsTable.setWidths(new float[]{1, 1});
-
             addInfoRow(resultsTable, "Enrolled Credits:", String.valueOf(dto.getEnrolledCredits()));
             addInfoRow(resultsTable, "Validated Credits:", String.valueOf(dto.getValidatedCredits()));
             addInfoRow(resultsTable, "Average:", String.format("%.1f/20", dto.getAverage()));
             addInfoRow(resultsTable, "Grade Level:", getMention(dto.getAverage()));
-
             document.add(resultsTable);
 
             // Appréciation
@@ -134,21 +131,21 @@ public class PdfGeneratorService {
             appreciation.setSpacingBefore(9f);
             document.add(appreciation);
 
-            Paragraph comment = new Paragraph();
-            comment.add(new Chunk("\"" + dto.getAppreciation() + "\"", FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 12)));
+            Paragraph comment = new Paragraph("\"" + dto.getAppreciation() + "\"",
+                    FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 12));
             comment.setIndentationLeft(19);
             document.add(comment);
 
-            // Signature et date
+            // Signature
             Paragraph signature = new Paragraph();
             signature.add(new Chunk("Signature du Responsable", sectionFont));
-            signature.add(new Chunk("\n\n\n"));  // Espace pour la signature manuscrite
+            signature.add(new Chunk("\n\n\n"));
             signature.add(new Chunk("Date: " + new SimpleDateFormat("dd/MM/yyyy").format(new Date())));
             signature.setAlignment(Element.ALIGN_RIGHT);
             signature.setSpacingBefore(28f);
             document.add(signature);
 
-            // Mentions légales
+            // Footer
             Paragraph footer = new Paragraph();
             footer.add("______________________________________________________\n");
             footer.add("Relevé généré électroniquement - Cachet universitaire requis\n");
@@ -165,21 +162,11 @@ public class PdfGeneratorService {
         return new ByteArrayInputStream(out.toByteArray());
     }
 
-    private String getMention(double note) {
-        if (note >= 16) return "Très Bien";
-        if (note >= 14) return "Bien";
-        if (note >= 12) return "Assez Bien";
-        if (note >= 10) return "Passable";
-        return "Échec";
-    }
-
     private void addInfoRow(PdfPTable table, String label, String value) {
         Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11);
         Font valueFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
-
         PdfPCell labelCell = createCell(label, labelFont);
         labelCell.setBackgroundColor(new BaseColor(220, 220, 220));
-        
         table.addCell(labelCell);
         table.addCell(createCell(value, valueFont));
     }
@@ -211,85 +198,76 @@ public class PdfGeneratorService {
         return cell;
     }
 
-    private String generateReference(TranscriptPdfDto dto) {
-        return "Transcript-" +
-                dto.getLevel() + "-" +
-                dto.getProgram().substring(0, 3) + "-" +
-                dto.getAcademicYear().replace("/", "") + "-" +
-                dto.getSemester() + "-" +
-                dto.getStudentId();
+    private String getMention(double grade) {
+        if (grade >= 16) return "Très Bien";
+        if (grade >= 14) return "Bien";
+        if (grade >= 12) return "Assez Bien";
+        if (grade >= 10) return "Passable";
+        return "Échec";
     }
 
+    private String generateReference(TranscriptPdfDto dto) {
+        return "Transcript-" + dto.getLevel() + "-" + dto.getProgram().substring(0, 3) + "-"
+                + dto.getAcademicYear().replace("/", "") + "-" + dto.getSemester() + "-" + dto.getStudentId();
+    }
 
     public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList) throws DocumentException {
         try (ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
              ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
 
             for (TranscriptPdfDto dto : dtoList) {
-                // Generate the PDF for this student
                 ByteArrayInputStream pdfStream = generateTranscriptPdf(dto);
-                
-                // PDF file name in the ZIP
-                String fileName = generatePdfFileName(dto);
-                
-                // Add the PDF to the ZIP
-                ZipEntry zipEntry = new ZipEntry(fileName);
+                ZipEntry zipEntry = new ZipEntry(generatePdfFileName(dto));
                 zipOutputStream.putNextEntry(zipEntry);
-                
-                // Copy the PDF content to the ZIP
                 byte[] buffer = new byte[1024];
                 int bytesRead;
                 while ((bytesRead = pdfStream.read(buffer)) != -1) {
                     zipOutputStream.write(buffer, 0, bytesRead);
                 }
-                
                 zipOutputStream.closeEntry();
                 pdfStream.close();
             }
-            
+
             zipOutputStream.finish();
             return new ByteArrayInputStream(zipOut.toByteArray());
-            
+
         } catch (Exception e) {
             throw new DocumentException("Error during PDF batch generation", e);
         }
     }
 
-
     private String generatePdfFileName(TranscriptPdfDto dto) {
-        // Clean the name to avoid special characters in the file name
         String nameClean = dto.getStudentName()
                 .replaceAll("[^a-zA-Z0-9\\-_\\s]", "")
                 .replaceAll("\\s+", "_");
-        
         return String.format("Transcript_%s_%s_%s_%s.pdf",
-                nameClean,
-                dto.getStudentId(),
-                dto.getLevel(),
-                dto.getSemester());
+                nameClean, dto.getStudentId(), dto.getLevel(), dto.getSemester());
     }
 
-    public List<TranscriptPdfDto> getAllTranscripts() {
-        // Exemple statique pour tester (à remplacer par appel au repo ou service)
-        return List.of(
-                TranscriptPdfDto.builder()
-                        .studentName("John Doe")
-                        .studentId("12345")
-                        .program("Computer Science")
-                        .level("L2")
-                        .academicYear("2024/2025")
-                        .semester("S1")
-                        .grades(List.of(
-                                new GradeDto("UE101", "Algorithmique", 15.0, 6),
-                                new GradeDto("UE102", "Maths discrètes", 13.5, 4)
-                        ))
-                        .average(14.2)
-                        .enrolledCredits(30)
-                        .validatedCredits(30)
-                        .appreciation("Bon travail, continuez ainsi.")
-                        .build()
-        );
+    public List<TranscriptPdfDto> getTranscriptsByLevel(String level) {
+        List<Transcript> transcripts = transcriptRepository.findByLevel(level);
+        return transcripts.stream()
+                .map(transcript -> TranscriptPdfDto.builder()
+                        .studentName(transcript.getStudentName())
+                        .studentId(transcript.getStudentId())
+                        .program(transcript.getProgram())
+                        .level(transcript.getLevel())
+                        .academicYear(transcript.getAcademicYear())
+                        .semester(transcript.getSemester())
+                        .average(transcript.getAverage())
+                        .enrolledCredits(transcript.getEnrolledCredits())
+                        .validatedCredits(transcript.getValidatedCredits())
+                        .appreciation(transcript.getAppreciation())
+                        .grades(transcript.getGrades().stream()
+                                .map(grade -> new GradeDto(
+                                        grade.getCourseCode(),
+                                        grade.getSubject(),
+                                        grade.getGrade(),
+                                        grade.getCredits()
+                                ))
+                                .collect(Collectors.toList()))
+                        .build())
+                .collect(Collectors.toList());
     }
-
 
 }

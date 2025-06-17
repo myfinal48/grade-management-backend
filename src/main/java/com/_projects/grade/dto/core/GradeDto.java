@@ -1,5 +1,6 @@
 package com._projects.grade.dto.core;
 
+import jakarta.persistence.Embeddable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -7,43 +8,18 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Embeddable
 public class GradeDto {
     private String courseCode;
     private String subject;
+    private String courseTitle;
     private double grade;
     private int credits;
 
-    // Getters
-    public String getCourseCode() {
-        return courseCode;
-    }
-
-    public String getSubject() {
-        return subject;
-    }
-
-    public double getGrade() {
-        return grade;
-    }
-
-    public int getCredits() {
-        return credits;
-    }
-
-    // Setters
-    public void setCourseCode(String courseCode) {
+    public GradeDto(String courseCode, String subject, double grade, int credits) {
         this.courseCode = courseCode;
-    }
-
-    public void setSubject(String subject) {
         this.subject = subject;
-    }
-
-    public void setGrade(double grade) {
         this.grade = grade;
-    }
-
-    public void setCredits(int credits) {
         this.credits = credits;
     }
 }
