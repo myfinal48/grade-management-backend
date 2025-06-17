@@ -71,7 +71,57 @@ public class SemesterServiceImpl implements SemesterService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Updates an existing semester.
+     *
+     * This method allows updating semester information and optionally changing
+     * its associated level. It performs the following steps:
+     * 1. Verifies that the specified semester exists
+     * 2. If a new level ID is provided, verifies the level exists
+     * 3. Updates the semester entity with the new data
+     * 4. Saves the updated semester to the database
+     *
+     * @param id The unique identifier of the semester to update
+     * @param semesterDTO The DTO containing updated semester information
+     * @return The updated semester as a DTO
+     * @throws ResourceNotFoundException if the semester or new level is not found
+     */
+    @Override
+    public SemesterDTO updateSemester(Long id, SemesterDTO semesterDTO) {
+        Semester existingSemester = semesterRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Semester not found with id: " + id));
 
+        Level level = null;
+        if (semesterDTO.getLevelId() != null) {
+            level = levelRepository.findById(semesterDTO.getLevelId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Level not found with id: " + semesterDTO.getLevelId()));
+        } else {
+            level = existingSemester.getLevel();
+        }
+
+        semesterMapper.updateEntityFromDto(existingSemester, semesterDTO, level);
+        Semester updatedSemester = semesterRepository.save(existingSemester);
+
+        return semesterMapper.toDto(updatedSemester);
+    }
+
+
+    /**
+     * Retrieves a specific semester by its ID.
+     *
+     * This method fetches a single semester entity by its unique identifier
+     * and converts it to a DTO for client-side use.
+     *
+     * @param id The unique identifier of the semester to retrieve
+     * @return The semester data as a DTO, including associated level information
+     * @throws EntityNotFoundException if no semester with the given ID exists
+     */
+    @Override
+    public SemesterDTO getSemesterById(Long id) {
+        return semesterRepository.findById(id)
+                .map(semesterMapper::toDto)
+                .orElseThrow(() -> new ResourceNotFoundException("Semester not found with id: " + id));
+    }
 
 
 

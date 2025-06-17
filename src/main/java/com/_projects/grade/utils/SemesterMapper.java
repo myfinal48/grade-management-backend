@@ -59,4 +59,11 @@ public class SemesterMapper {
                 .levelName(entity.getLevel() != null ? entity.getLevel().getName() : null)
                 .build();
     }
+
+    public void updateEntityFromDto(Semester entity, SemesterDTO dto, Level level) {
+        entity.setName(dto.getName());
+        entity.setStartDate(dto.getStartDate());
+        entity.setEndDate(dto.getEndDate());
+        entity.setLevel(level);
+    }
 }

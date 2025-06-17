@@ -53,6 +53,37 @@ public class SemesterController {
         return ResponseEntity.ok(semesters);
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Update a semester",
+            description = "Updates an existing semester's information",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Semester updated successfully",
+                            content = @Content(schema = @Schema(implementation = SemesterDTO.class))),
+                    @ApiResponse(responseCode = "404", description = "Semester or associated level not found"),
+                    @ApiResponse(responseCode = "400", description = "Invalid input data")
+            })
+    public ResponseEntity<SemesterDTO> updateSemester(
+            @PathVariable @Parameter(description = "ID of the semester to update", required = true) Long id,
+            @RequestBody @Parameter(description = "Updated semester data", required = true) SemesterDTO semesterDTO) {
+        SemesterDTO updatedSemester = semesterService.updateSemester(id, semesterDTO);
+        return ResponseEntity.ok(updatedSemester);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get a semester by ID",
+            description = "Returns a single semester identified by its ID",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Semester found",
+                            content = @Content(schema = @Schema(implementation = SemesterDTO.class))),
+                    @ApiResponse(responseCode = "404", description = "Semester not found")
+            })
+    public ResponseEntity<SemesterDTO> getSemesterById(
+            @PathVariable @Parameter(description = "ID of the semester to retrieve", required = true) Long id) {
+        SemesterDTO semesterDTO = semesterService.getSemesterById(id);
+        return ResponseEntity.ok(semesterDTO);
+    }
+
+
 
 
 

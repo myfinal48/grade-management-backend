@@ -11,4 +11,7 @@ public interface SemesterService {
     List<SemesterDTO> getAllSemesters();
 
 
+    SemesterDTO updateSemester(Long id, SemesterDTO semesterDTO);
+
+    SemesterDTO getSemesterById(Long id);
 }
