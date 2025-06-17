@@ -1,6 +1,7 @@
 package com._projects.grade.service.core;
 
-import com._projects.grade.dto.core.ReleveNotePdfDto;
+import com._projects.grade.dto.core.TranscriptPdfDto;
+import com._projects.grade.dto.core.GradeDto;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import org.apache.commons.compress.utils.IOUtils;
@@ -18,7 +19,7 @@ import java.util.zip.ZipOutputStream;
 @Service
 public class PdfGeneratorService {
 
-    public ByteArrayInputStream generateRelevePdf(ReleveNotePdfDto dto) throws DocumentException {
+    public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto) throws DocumentException {
         Document document = new Document(PageSize.A4, 36, 36, 46, 46);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -46,9 +47,9 @@ public class PdfGeneratorService {
             // Infos université
             Font universityFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
             Paragraph universityInfo = new Paragraph();
-            universityInfo.add(new Chunk("UNIVERSITÉ PKFokam of excelence\n", universityFont));
+            universityInfo.add(new Chunk("PKFokam University of Excellence\n", universityFont));
             universityInfo.add("123 Tradex Emana, 69007 Yaoundé\n");
-            universityInfo.add("Tél.: +237 6 21 14 53 92\n");
+            universityInfo.add("Tel.: +237 6 21 14 53 92\n");
             universityInfo.add("www.univ-pkf.fr");
 
             PdfPCell infoCell = new PdfPCell(universityInfo);
@@ -76,12 +77,12 @@ public class PdfGeneratorService {
             infoTable.setWidthPercentage(100);
             infoTable.setWidths(new float[]{1, 3});
 
-            addInfoRow(infoTable, "Nom:", dto.getNomEtudiant());
-            addInfoRow(infoTable, "Matricule:", dto.getMatricule());
-            addInfoRow(infoTable, "Filière:", dto.getFiliere());
-            addInfoRow(infoTable, "Niveau:", dto.getNiveau());
-            addInfoRow(infoTable, "Année Universitaire:", dto.getAnneeUniversitaire());
-            addInfoRow(infoTable, "Semestre:", dto.getSemestre());
+            addInfoRow(infoTable, "Name:", dto.getStudentName());
+            addInfoRow(infoTable, "Student ID:", dto.getStudentId());
+            addInfoRow(infoTable, "Program:", dto.getProgram());
+            addInfoRow(infoTable, "Level:", dto.getLevel());
+            addInfoRow(infoTable, "Academic Year:", dto.getAcademicYear());
+            addInfoRow(infoTable, "Semester:", dto.getSemester());
 
             document.add(infoTable);
             document.add(Chunk.NEWLINE);
@@ -101,12 +102,12 @@ public class PdfGeneratorService {
             addTableHeader(gradesTable, "Note/20");
             addTableHeader(gradesTable, "Mention");
 
-            for (ReleveNotePdfDto.NoteDto note : dto.getNotes()) {
-                gradesTable.addCell(createCell(note.getCodeUE()));
-                gradesTable.addCell(createCell(note.getMatiere()));
-                gradesTable.addCell(createCell(String.valueOf(note.getCredits()), Element.ALIGN_CENTER));
-                gradesTable.addCell(createCell(String.format("%.1f", note.getNote()), Element.ALIGN_CENTER));
-                gradesTable.addCell(createCell(getMention(note.getNote()), Element.ALIGN_CENTER));
+            for (GradeDto grade : dto.getGrades()) {
+                gradesTable.addCell(createCell(grade.getCourseCode()));
+                gradesTable.addCell(createCell(grade.getSubject()));
+                gradesTable.addCell(createCell(String.valueOf(grade.getCredits()), Element.ALIGN_CENTER));
+                gradesTable.addCell(createCell(String.format("%.1f", grade.getGrade()), Element.ALIGN_CENTER));
+                gradesTable.addCell(createCell(getMention(grade.getGrade()), Element.ALIGN_CENTER));
             }
 
             document.add(gradesTable);
@@ -121,10 +122,10 @@ public class PdfGeneratorService {
             resultsTable.setWidthPercentage(100);
             resultsTable.setWidths(new float[]{1, 1});
 
-            addInfoRow(resultsTable, "Crédits Inscrits:", String.valueOf(dto.getCreditsInscrits()));
-            addInfoRow(resultsTable, "Crédits Validés:", String.valueOf(dto.getCreditsValides()));
-            addInfoRow(resultsTable, "Moyenne:", String.format("%.1f/20", dto.getMoyenne()));
-            addInfoRow(resultsTable, "Mention:", getMention(dto.getMoyenne()));
+            addInfoRow(resultsTable, "Enrolled Credits:", String.valueOf(dto.getEnrolledCredits()));
+            addInfoRow(resultsTable, "Validated Credits:", String.valueOf(dto.getValidatedCredits()));
+            addInfoRow(resultsTable, "Average:", String.format("%.1f/20", dto.getAverage()));
+            addInfoRow(resultsTable, "Grade Level:", getMention(dto.getAverage()));
 
             document.add(resultsTable);
 
@@ -210,37 +211,32 @@ public class PdfGeneratorService {
         return cell;
     }
 
-    private String generateReference(ReleveNotePdfDto dto) {
-        return "Releve-" +
-                dto.getNiveau() + "-" +
-                dto.getFiliere().substring(0, 3) + "-" +
-                dto.getAnneeUniversitaire().replace("/", "") + "-" +
-                dto.getSemestre() + "-" +
-                dto.getMatricule();
+    private String generateReference(TranscriptPdfDto dto) {
+        return "Transcript-" +
+                dto.getLevel() + "-" +
+                dto.getProgram().substring(0, 3) + "-" +
+                dto.getAcademicYear().replace("/", "") + "-" +
+                dto.getSemester() + "-" +
+                dto.getStudentId();
     }
 
-    /**
-     * Génère plusieurs relevés de notes en lot et les retourne dans un fichier ZIP
-     * @param dtoList Liste des données pour chaque relevé
-     * @return ByteArrayInputStream contenant le fichier ZIP avec tous les PDFs
-     * @throws DocumentException En cas d'erreur lors de la génération
-     */
-    public ByteArrayInputStream generateRelevesBatch(List<ReleveNotePdfDto> dtoList) throws DocumentException {
+
+    public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList) throws DocumentException {
         try (ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
              ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
 
-            for (ReleveNotePdfDto dto : dtoList) {
-                // Génère le PDF pour cet étudiant
-                ByteArrayInputStream pdfStream = generateRelevePdf(dto);
+            for (TranscriptPdfDto dto : dtoList) {
+                // Generate the PDF for this student
+                ByteArrayInputStream pdfStream = generateTranscriptPdf(dto);
                 
-                // Nom du fichier PDF dans le ZIP
+                // PDF file name in the ZIP
                 String fileName = generatePdfFileName(dto);
                 
-                // Ajoute le PDF au ZIP
+                // Add the PDF to the ZIP
                 ZipEntry zipEntry = new ZipEntry(fileName);
                 zipOutputStream.putNextEntry(zipEntry);
                 
-                // Copie le contenu du PDF dans le ZIP
+                // Copy the PDF content to the ZIP
                 byte[] buffer = new byte[1024];
                 int bytesRead;
                 while ((bytesRead = pdfStream.read(buffer)) != -1) {
@@ -255,25 +251,21 @@ public class PdfGeneratorService {
             return new ByteArrayInputStream(zipOut.toByteArray());
             
         } catch (Exception e) {
-            throw new DocumentException("Erreur lors de la génération du batch de PDFs", e);
+            throw new DocumentException("Error during PDF batch generation", e);
         }
     }
 
-    /**
-     * Génère le nom du fichier PDF basé sur les informations de l'étudiant
-     * @param dto Données de l'étudiant
-     * @return Nom du fichier formaté
-     */
-    private String generatePdfFileName(ReleveNotePdfDto dto) {
-        // Nettoie le nom pour éviter les caractères spéciaux dans le nom de fichier
-        String nomClean = dto.getNomEtudiant()
+
+    private String generatePdfFileName(TranscriptPdfDto dto) {
+        // Clean the name to avoid special characters in the file name
+        String nameClean = dto.getStudentName()
                 .replaceAll("[^a-zA-Z0-9\\-_\\s]", "")
                 .replaceAll("\\s+", "_");
         
-        return String.format("Releve_%s_%s_%s_%s.pdf",
-                nomClean,
-                dto.getMatricule(),
-                dto.getNiveau(),
-                dto.getSemestre());
+        return String.format("Transcript_%s_%s_%s_%s.pdf",
+                nameClean,
+                dto.getStudentId(),
+                dto.getLevel(),
+                dto.getSemester());
     }
 }
