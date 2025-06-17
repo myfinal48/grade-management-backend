@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/levels")
 @RequiredArgsConstructor
@@ -33,6 +35,21 @@ public class LevelController {
         LevelDTO createdLevel = levelService.createLevel(programId, levelDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdLevel);
     }
+
+    @GetMapping
+    @Operation(
+            summary = "Get all levels",
+            description = "Retrieve a list of all available levels."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved levels"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<List<LevelDTO>> getAllLevels() {
+        List<LevelDTO> levels = levelService.getAllLevels();
+        return ResponseEntity.ok(levels);
+    }
+
 
 
 }

@@ -50,7 +50,7 @@ public class ProgramServiceImpl implements ProgramService {
      */
     @Override
     public List<ProgramDTO> getAllPrograms() {
-        List<Program> programs = programRepository.findAll(); // 1. Récupérer tous les programmes
+        List<Program> programs = programRepository.findAll();
 
         if (programs.isEmpty()) {
             throw new APIException("No program created until now !");
