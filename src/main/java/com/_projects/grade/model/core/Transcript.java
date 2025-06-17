@@ -16,17 +16,17 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-public class ReleveNote {
+public class Transcript {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long etudiantId; // À remplacer par @ManyToOne plus tard
-    private Long semestreId;
-    private LocalDate dateGeneration;
-    private Double moyenneGenerale;
+    private Long studentId; // À remplacer par @ManyToOne plus tard
+    private Long semesterId;
+    private LocalDate generationDate;
+    private Double generaleAverage;
 
     // À compléter après intégration
-    // @OneToMany(mappedBy = "releveNote")
-    // private List<Note> notes;
+    // @OneToMany(mappedBy = "transcript")
+    // private List<Grade> grade;
 }
