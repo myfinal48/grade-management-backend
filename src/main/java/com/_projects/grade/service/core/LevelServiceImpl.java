@@ -225,11 +225,29 @@ public class LevelServiceImpl implements LevelService {
         return entityToDto(level);
     }
 
+    /**
+     * Deletes an academic level by its ID.
+     * <p>
+     * This method removes a level from the system and returns the deleted level's data.
+     * If the level has associated semesters, they will also be deleted due to the
+     * cascade relationship defined in the entity.
+     *
+     * @param id The unique identifier of the level to delete
+     * @throws ResourceNotFoundException if no level with the given ID exists
+     *                                   <p>
+     *                                   The @Transactional annotation ensures that the operation is atomic,
+     *                                   rolling back if any part of the transaction fails.
+     */
+    @Override
+    @Transactional
+    public void deleteLevel(Long levelId) {
+        Level level = levelRepository.findById(levelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Level", "levelId", levelId));
 
+        LevelDTO deletedLevelDto = entityToDto(level);
 
-
-
-
+        levelRepository.delete(level);
+    }
 
 
 
