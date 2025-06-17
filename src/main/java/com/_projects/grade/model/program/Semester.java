@@ -1,5 +1,6 @@
 package com._projects.grade.model.program;
 
+import com._projects.grade.utils.StartDateAfterCreatedAt;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Data
 @Builder
+@StartDateAfterCreatedAt
 public class Semester {
 
     /**
@@ -43,12 +45,14 @@ public class Semester {
      * The date when the semester begins.
      */
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @NotNull(message = "Start date is required")
     private LocalDate startDate;
 
     /**
      * The date when the semester ends.
      */
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @NotNull(message = "End date is required")
     private LocalDate endDate;
 
     /**
