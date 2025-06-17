@@ -35,6 +35,7 @@ public class GradeApplication {
 						.username("admin")
 						.email(adminEmail)
 						.password(passwordEncoder.encode("password"))
+						.registrationNumber("")
 						.role(Role.ADMIN)
 						.build();
 
@@ -45,6 +46,7 @@ public class GradeApplication {
 						.username("teacher")
 						.email("teacher@teacher.com")
 						.password(passwordEncoder.encode("password"))
+						.registrationNumber("")
 						.role(Role.TEACHER)
 						.build();
 
@@ -55,6 +57,7 @@ public class GradeApplication {
 						.username("student")
 						.email("student@student.com")
 						.password(passwordEncoder.encode("password"))
+						.registrationNumber("K4823M0000")
 						.role(Role.STUDENT)
 						.build();
 

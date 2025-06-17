@@ -50,6 +50,8 @@ public class User implements UserDetails {
     @NotBlank(message = "Last name cannot be blank")
     private String lastName;
 
+    private String registrationNumber;
+
     @NotNull(message = "Role cannot be null")
     @Enumerated(EnumType.STRING) // Store enum names (ADMIN, USER) in the DB
     @Column(nullable = false)

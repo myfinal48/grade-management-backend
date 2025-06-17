@@ -34,6 +34,9 @@ public class RegisterRequest {
     @NotBlank(message = "Last name cannot be blank")
     private String lastName;
 
+    @NotBlank(message = "registration number is required for student users but optional for others")
+    private String registrationNumber;
+
     @NotNull(message = "Role cannot be null")
     private Role role; // Expecting ADMIN, USER
 }
