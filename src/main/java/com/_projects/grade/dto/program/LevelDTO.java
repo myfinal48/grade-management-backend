@@ -1,6 +1,9 @@
 package com._projects.grade.dto.program;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,6 +28,8 @@ public class LevelDTO {
     /**
      * Name of the academic level (e.g., "First Year", "Sophomore").
      */
+    @NotBlank(message = "Level name is required")
+    @Size(min = 2, max = 100, message = "Level name must be between 2 and 100 characters")
     private String name;
 
     /**
@@ -32,6 +37,7 @@ public class LevelDTO {
      * Used to establish the relationship between Level and Program.
      */
     @Schema(hidden = true)
+    @NotNull(message = "Program ID is required")
     private Long programId;
 
     @Schema(description = "Name of the associated program", accessMode = Schema.AccessMode.READ_ONLY)
