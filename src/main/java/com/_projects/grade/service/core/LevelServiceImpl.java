@@ -2,10 +2,13 @@ package com._projects.grade.service.core;
 
 
 import com._projects.grade.dto.program.LevelDTO;
+import com._projects.grade.dto.program.ProgramDTO;
+import com._projects.grade.dto.program.SemesterDTO;
 import com._projects.grade.exceptions.APIException;
 import com._projects.grade.exceptions.ResourceNotFoundException;
 import com._projects.grade.model.program.Level;
 import com._projects.grade.model.program.Program;
+import com._projects.grade.model.program.Semester;
 import com._projects.grade.repository.core.LevelRepository;
 import com._projects.grade.repository.core.ProgramRepository;
 import jakarta.transaction.Transactional;
@@ -20,7 +23,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LevelServiceImpl implements LevelService {
     private final LevelRepository levelRepository;
-    private final ProgramRepository ProgramRepository;
+    private final ProgramRepository programRepository;
 
     /**
      * Converts a Level entity to its corresponding DTO representation.
@@ -75,7 +78,7 @@ public class LevelServiceImpl implements LevelService {
     @Transactional
     @Override
     public LevelDTO createLevel(Long ProgramId, LevelDTO levelDTO) {
-        Program Program = ProgramRepository.findById(ProgramId)
+        Program Program = programRepository.findById(ProgramId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Program", "id", ProgramId));
 
@@ -87,16 +90,11 @@ public class LevelServiceImpl implements LevelService {
                             "already exist in this Program");
                 });
 
-        Level level = Level.builder()
-                .name(levelDTO.getName())
-                .program(Program)
-                .semesters(new ArrayList<>())
-                .build();
-
+        Level level = dtoToEntity(levelDTO, Program);
         Level savedLevel = levelRepository.save(level);
-
         return entityToDto(savedLevel);
     }
+
 
     /**
      * Retrieves all academic levels in the system.
@@ -120,6 +118,7 @@ public class LevelServiceImpl implements LevelService {
                 .map(this::entityToDto)
                 .collect(Collectors.toList());
     }
+
 
     /**
      * Updates an existing academic level.
@@ -157,54 +156,37 @@ public class LevelServiceImpl implements LevelService {
      */
     @Override
     @Transactional
-    public LevelDTO updateLevel(Long levelId, LevelDTO levelDTO) {
-
-        if (levelId == null) {
-            throw new IllegalArgumentException("Level ID must not be null");
+    public LevelDTO updateLevel(Long programId, Long levelId, LevelDTO levelDTO) {
+        if (levelId == null || programId == null) {
+            throw new IllegalArgumentException("Level ID and Program ID must not be null");
         }
 
-        if (levelDTO.getProgramId() == null) {
-            throw new IllegalArgumentException("Program ID must not be null");
-        }
-
+        // 1. Vérifie si le niveau existe
         Level existingLevel = levelRepository.findById(levelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Level", "id", levelId));
 
-        if (!existingLevel.getProgram().getId().equals(levelDTO.getProgramId())) {
-            Program newProgram = ProgramRepository.findById(levelDTO.getProgramId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Program", "id", levelDTO.getProgramId()));
-            existingLevel.setProgram(newProgram);
+        // 2. Vérifie si le nouveau programme existe
+        Program newProgram = programRepository.findById(programId)
+                .orElseThrow(() -> new ResourceNotFoundException("Program", "id", programId));
+
+        // 3. Si le nom a changé, on vérifie qu'il n'existe pas déjà dans ce programme
+        if (!existingLevel.getName().equals(levelDTO.getName()) ||
+                !existingLevel.getProgram().getId().equals(programId)) {
+            levelRepository.findByProgramIdAndName(programId, levelDTO.getName())
+                    .ifPresent(level -> {
+                        throw new ResourceNotFoundException(
+                                "Level with name '" + levelDTO.getName() + "' already exists in this program");
+                    });
         }
 
-        if (!existingLevel.getName().equals(levelDTO.getName())) {
-            validateLevelNameUniqueness(levelDTO.getProgramId(), levelDTO.getName());
-        }
-
+        // 4. Mise à jour des données
         existingLevel.setName(levelDTO.getName());
+        existingLevel.setProgram(newProgram);
 
-        return entityToDto(levelRepository.save(existingLevel));
+        Level updatedLevel = levelRepository.save(existingLevel);
+        return entityToDto(updatedLevel);
     }
 
-    /**
-     * Validates that a level name is unique within a Program.
-     *
-     * This helper method checks if a level with the given name already exists
-     * in the specified Program, and throws an exception if it does.
-     *
-     * @param ProgramId The ID of the Program to check within
-     * @param levelName The level name to validate for uniqueness
-     * @throws ResourceNotFoundException if a level with the same name already exists in the Program
-     */
-    private void validateLevelNameUniqueness(Long ProgramId, String levelName) {
-        levelRepository.findByProgramIdAndName(ProgramId, levelName)
-                .ifPresent(level -> {
-                    throw new ResourceNotFoundException(
-                            "Level with the same" +
-                                    levelName +
-                                    " A level with this name already exists in the Program");
-                });
-    }
 
     /**
      * Retrieves a specific academic level by its ID.

@@ -40,7 +40,7 @@ public class LevelDTO {
     @NotNull(message = "major ID is required")
     private Long programId;
 
-    @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY, hidden = true)
     private String programName;
 
 
