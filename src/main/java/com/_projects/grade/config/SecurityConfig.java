@@ -97,7 +97,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         // Allow requests from the Angular frontend origin
         // Read allowed origins from environment variable
-        String corsAllowedOrigins = "http://localhost:3000,http://localhost:4200,https://production-domain.com";
+        String corsAllowedOrigins = env.getProperty("CORS_ALLOWED_ORIGINS",",");
         List<String> allowedOrigins = Arrays.stream(corsAllowedOrigins.split(",")).map(String::trim).toList();
         configuration.setAllowedOrigins(allowedOrigins);
         // Allow common HTTP methods
