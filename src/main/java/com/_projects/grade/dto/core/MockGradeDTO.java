@@ -9,10 +9,10 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class MockNoteDto {
+public class MockGradeDTO {
     private String codeUe;
-    private String matiereName;
-    private Double valeur;
+    private String majorName;
+    private Double value;
     private Integer credit;
     private String mention; // Mention par matière
 }
