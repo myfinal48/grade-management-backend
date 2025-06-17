@@ -1,7 +1,12 @@
 package com._projects.grade.dto.core;
 
+import lombok.Builder;
+import lombok.Data;
+
 import java.util.List;
 
+@Data
+@Builder
 public class TranscriptPdfDto {
     private String studentName;
     private String studentId;
