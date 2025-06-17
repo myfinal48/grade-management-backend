@@ -3,6 +3,7 @@ package com._projects.grade.controller.program;
 import com._projects.grade.dto.program.LevelDTO;
 import com._projects.grade.service.core.LevelService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,6 +50,49 @@ public class LevelController {
         List<LevelDTO> levels = levelService.getAllLevels();
         return ResponseEntity.ok(levels);
     }
+
+    @PutMapping("/{levelId}")
+    @Operation(
+            summary = "Update a level",
+            description = "Update an existing level using its ID and new level details."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully updated the level"),
+            @ApiResponse(responseCode = "400", description = "Invalid request data"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions to update the level"),
+            @ApiResponse(responseCode = "404", description = "Level not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<LevelDTO> updateLevel(
+            @Parameter(description = "ID of the level to update", required = true)
+            @PathVariable("levelId") Long levelId,
+            @Parameter(description = "Updated level details", required = true)
+            @Valid @RequestBody LevelDTO levelDTO) {
+
+        LevelDTO updatedLevel = levelService.updateLevel(levelId, levelDTO);
+        return ResponseEntity.ok(updatedLevel);
+    }
+
+    @GetMapping("/{levelId}")
+    @Operation(
+            summary = "Get level by ID",
+            description = "Retrieve a specific level using its unique identifier."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved the level"),
+            @ApiResponse(responseCode = "400", description = "Invalid level ID provided"),
+            @ApiResponse(responseCode = "404", description = "Level not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<LevelDTO> getLevelById(
+            @PathVariable @Parameter(description = "ID of the level to retrieve", required = true) Long id) {
+
+        LevelDTO level = levelService.getLevelById(id);
+        return ResponseEntity.ok(level);
+    }
+
+
+
 
 
 

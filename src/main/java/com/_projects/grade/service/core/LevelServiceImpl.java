@@ -97,6 +97,17 @@ public class LevelServiceImpl implements LevelService {
         return entityToDto(savedLevel);
     }
 
+    /**
+     * Retrieves all academic levels in the system.
+     *
+     * This method fetches all levels across all programs and converts them to DTOs.
+     * Each DTO includes both the level information and the associated program ID and name.
+     *
+     * @return A list of all levels converted to DTOs
+     * @throws APIException if no levels exist in the database
+     *
+     * The @Transactional annotation ensures consistent database state during the operation.
+     */
     @Override
     @Transactional
     public List<LevelDTO> getAllLevels() {
@@ -104,9 +115,122 @@ public class LevelServiceImpl implements LevelService {
         if(levels.isEmpty()){
             throw new APIException("No level create until now !");
         }
-        return levelRepository.findAll().stream()
+        return levels.stream()
                 .map(this::entityToDto)
                 .collect(Collectors.toList());
     }
+
+    /**
+     * Updates an existing academic level.
+     *
+     * This method allows updating both the level name and its associated program.
+     * If the program ID in the DTO differs from the current program, the level
+     * will be reassigned to the new program after verifying the program exists.
+     *
+     * @param id The unique identifier of the level to update
+     * @param levelDTO The DTO containing updated level information
+     * @return The updated level as a DTO
+     * @throws ResourceNotFoundException if the level is not found or if the new program doesn't exist
+     *
+     * The @Transactional annotation ensures that the operation is atomic,
+     * rolling back if any part of the transaction fails.
+     */
+    /**
+     * Updates an existing academic level.
+     *
+     * This method allows updating both the level name and its associated program.
+     * It performs several validations:
+     * 1. Ensures the level ID and program ID are not null
+     * 2. Verifies the level exists
+     * 3. If changing programs, verifies the new program exists
+     * 4. If changing the level name, ensures the new name is unique within the program
+     *
+     * @param levelId The unique identifier of the level to update
+     * @param levelDTO The DTO containing updated level information
+     * @return The updated level as a DTO
+     * @throws IllegalArgumentException if levelId or programId is null
+     * @throws ResourceNotFoundException if the level or program is not found, or if the new name conflicts
+     *
+     * The @Transactional annotation ensures that the operation is atomic,
+     * rolling back if any part of the transaction fails.
+     */
+    @Override
+    @Transactional
+    public LevelDTO updateLevel(Long levelId, LevelDTO levelDTO) {
+        // Validation des paramètres d'entrée
+        if (levelId == null) {
+            throw new IllegalArgumentException("Level ID must not be null");
+        }
+
+        if (levelDTO.getProgramId() == null) {
+            throw new IllegalArgumentException("Program ID must not be null");
+        }
+
+        Level existingLevel = levelRepository.findById(levelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Level", "id", levelId));
+
+        if (!existingLevel.getProgram().getId().equals(levelDTO.getProgramId())) {
+            Program newProgram = programRepository.findById(levelDTO.getProgramId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Program", "id", levelDTO.getProgramId()));
+            existingLevel.setProgram(newProgram);
+        }
+
+        if (!existingLevel.getName().equals(levelDTO.getName())) {
+            validateLevelNameUniqueness(levelDTO.getProgramId(), levelDTO.getName());
+        }
+
+        existingLevel.setName(levelDTO.getName());
+
+        return entityToDto(levelRepository.save(existingLevel));
+    }
+
+    /**
+     * Validates that a level name is unique within a program.
+     *
+     * This helper method checks if a level with the given name already exists
+     * in the specified program, and throws an exception if it does.
+     *
+     * @param programId The ID of the program to check within
+     * @param levelName The level name to validate for uniqueness
+     * @throws ResourceNotFoundException if a level with the same name already exists in the program
+     */
+    private void validateLevelNameUniqueness(Long programId, String levelName) {
+        levelRepository.findByProgramIdAndName(programId, levelName)
+                .ifPresent(level -> {
+                    throw new ResourceNotFoundException(
+                            "Level with the same" +
+                                    levelName +
+                                    " A level with this name already exists in the program");
+                });
+    }
+
+    /**
+     * Retrieves a specific academic level by its ID.
+     *
+     * This method fetches a single level entity by its unique identifier
+     * and converts it to a DTO for client-side use.
+     *
+     * @param id The unique identifier of the level to retrieve
+     * @return The level data as a DTO, including associated program information
+     * @throws ResourceNotFoundException if no level with the given ID exists
+     *
+     * The @Transactional annotation ensures consistent database state during the operation.
+     */
+    @Override
+    @Transactional
+    public LevelDTO getLevelById(Long id) {
+        Level level = levelRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Level", "id", id));
+        return entityToDto(level);
+    }
+
+
+
+
+
+
+
+
 
 }
