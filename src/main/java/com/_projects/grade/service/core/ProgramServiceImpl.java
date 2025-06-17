@@ -31,7 +31,6 @@ public class ProgramServiceImpl implements ProgramService {
      */
     @Override
     public ProgramDTO createProgram(ProgramDTO programDTO) {
-        // Vérifier si un programme avec le même nom existe déjà
         programRepository.findByName(programDTO.getName())
                 .ifPresent(program -> {
                     throw new ResourceNotFoundException(

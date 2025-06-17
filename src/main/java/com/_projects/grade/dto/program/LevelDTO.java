@@ -31,6 +31,10 @@ public class LevelDTO {
      * Foreign key reference to the associated Program.
      * Used to establish the relationship between Level and Program.
      */
+    @Schema(hidden = true)
     private Long programId;
+
+    @Schema(description = "Name of the associated program", accessMode = Schema.AccessMode.READ_ONLY)
+    private String programName;
 }
 
