@@ -268,4 +268,28 @@ public class PdfGeneratorService {
                 dto.getLevel(),
                 dto.getSemester());
     }
+
+    public List<TranscriptPdfDto> getAllTranscripts() {
+        // Exemple statique pour tester (à remplacer par appel au repo ou service)
+        return List.of(
+                TranscriptPdfDto.builder()
+                        .studentName("John Doe")
+                        .studentId("12345")
+                        .program("Computer Science")
+                        .level("L2")
+                        .academicYear("2024/2025")
+                        .semester("S1")
+                        .grades(List.of(
+                                new GradeDto("UE101", "Algorithmique", 15.0, 6),
+                                new GradeDto("UE102", "Maths discrètes", 13.5, 4)
+                        ))
+                        .average(14.2)
+                        .enrolledCredits(30)
+                        .validatedCredits(30)
+                        .appreciation("Bon travail, continuez ainsi.")
+                        .build()
+        );
+    }
+
+
 }
