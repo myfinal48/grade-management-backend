@@ -1,5 +1,6 @@
 package com._projects.grade.model.core;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -21,6 +22,7 @@ public class Course {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
   @ManyToOne
+  @JsonIgnore
   @JoinColumn(name = "semester_id")
   private Semester semester;
   private String code;
