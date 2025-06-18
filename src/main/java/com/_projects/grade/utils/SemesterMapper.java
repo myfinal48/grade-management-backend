@@ -1,8 +1,8 @@
 package com._projects.grade.utils;
 
-import com._projects.grade.dto.program.SemesterDTO;
-import com._projects.grade.model.program.Level;
-import com._projects.grade.model.program.Semester;
+import com._projects.grade.dto.core.SemesterDTO;
+import com._projects.grade.model.core.Level;
+import com._projects.grade.model.core.Semester;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;

@@ -1,4 +1,4 @@
-package com._projects.grade.model.program;
+package com._projects.grade.model.core;
 
 import com._projects.grade.utils.StartDateAfterCreatedAt;
 import jakarta.persistence.*;

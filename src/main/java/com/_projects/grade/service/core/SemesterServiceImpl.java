@@ -1,9 +1,10 @@
 package com._projects.grade.service.core;
 
-import com._projects.grade.dto.program.SemesterDTO;
+
+import com._projects.grade.dto.core.SemesterDTO;
 import com._projects.grade.exceptions.ResourceNotFoundException;
-import com._projects.grade.model.program.Level;
-import com._projects.grade.model.program.Semester;
+import com._projects.grade.model.core.Level;
+import com._projects.grade.model.core.Semester;
 import com._projects.grade.repository.core.LevelRepository;
 import com._projects.grade.repository.core.SemesterRepository;
 import com._projects.grade.utils.SemesterMapper;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class SemesterServiceImpl implements SemesterService {
-    
+
     private final SemesterRepository semesterRepository;
     private final LevelRepository levelRepository;
     private final SemesterMapper semesterMapper;

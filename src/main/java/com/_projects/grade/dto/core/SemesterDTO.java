@@ -1,4 +1,4 @@
-package com._projects.grade.dto.program;
+package com._projects.grade.dto.core;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,12 +12,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
-
-
-/**
- * Data Transfer Object for Semester information.
- * Used for transferring semester data between client and server.
- */
 @Data
 @Builder
 @NoArgsConstructor

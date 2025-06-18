@@ -1,6 +1,7 @@
 package com._projects.grade.utils;
 
-import com._projects.grade.model.program.Semester;
+
+import com._projects.grade.model.core.Semester;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.time.LocalDate;

@@ -1,6 +1,7 @@
 package com._projects.grade.service.core;
 
-import com._projects.grade.dto.program.SemesterDTO;
+
+import com._projects.grade.dto.core.SemesterDTO;
 
 import java.util.List;
 
