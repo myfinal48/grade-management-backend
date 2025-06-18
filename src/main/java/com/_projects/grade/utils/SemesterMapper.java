@@ -22,6 +22,7 @@ public class SemesterMapper {
                 .endDate(dto.getEndDate())
                 .createdAt(createdAt)
                 .level(level)
+                .universityYear(dto.getUniversityYear())
                 .build();
     }
 
@@ -35,6 +36,7 @@ public class SemesterMapper {
                 .createdAt(entity.getCreatedAt())
                 .levelId(entity.getLevel() != null ? entity.getLevel().getId() : null)
                 .levelName(entity.getLevel() != null ? entity.getLevel().getName() : null)
+                .universityYear(entity.getUniversityYear())
                 .build();
     }
 
@@ -43,5 +45,6 @@ public class SemesterMapper {
         entity.setStartDate(dto.getStartDate());
         entity.setEndDate(dto.getEndDate());
         entity.setLevel(level);
+        entity.setUniversityYear(dto.getUniversityYear());
     }
 }

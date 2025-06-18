@@ -22,7 +22,7 @@ public class TranscriptDTO {
     private String semester;
 
     // Notes
-    private List<MockGradeDTO> grades;
+    private List<TranscriptGradeDTO> grades;
 
     // Résultats semestre
     private Integer creditsRegistered;
@@ -36,8 +36,6 @@ public class TranscriptDTO {
     private Double cumulativeAverage;
 
     // Appréciation
-    private String appreciation;
-    private String signatureResponsible;
     private LocalDate signatureDate;
 
     // Référence

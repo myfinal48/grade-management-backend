@@ -1,18 +1,16 @@
 package com._projects.grade.dto.core;
 
 import lombok.AllArgsConstructor;
-import lombok.Getter;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
-@Getter
-@Setter
-@NoArgsConstructor
+@Data
 @AllArgsConstructor
-public class MockGradeDTO {
-    private String codeUe;
+@NoArgsConstructor
+public class TranscriptGradeDTO {
+    private String code;
     private String majorName;
     private Double value;
     private Integer credit;
     private String mention; // Mention par matière
-}
+} 

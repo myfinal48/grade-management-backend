@@ -12,4 +12,6 @@ public interface GradeRepository extends JpaRepository<Grade,Long> {
   
   boolean existsByStudentIdAndCourseId(Long studentId, Long courseId);
   
+  List<Grade> findByStudentIdAndCourse_SemesterId(Long studentId, Long semesterId);
+  
 }
