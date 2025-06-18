@@ -18,26 +18,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class LevelDTO {
-    /**
-     * Unique identifier for the level.
-     * Hidden in Swagger documentation during creation operations.
-     */
+
     @Schema(hidden = true)
     private Long id;
 
-    /**
-     * Name of the academic level (e.g., "First Year", "Sophomore").
-     */
     @NotBlank(message = "Level name is required")
     @Size(min = 2, max = 100, message = "Level name must be between 2 and 100 characters")
     private String name;
 
-    /**
-     * Foreign key reference to the associated major.
-     * Used to establish the relationship between Level and major.
-     */
-    @Schema(hidden = true)
-    //@NotNull(message = "major ID is required")
+    @Schema(description = "ID of the associated major")
+    @NotNull(message = "Major ID is required")
     private Long majorId;
 
     @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY, hidden = true)
