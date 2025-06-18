@@ -41,4 +41,8 @@ public class Semester {
     @ManyToOne
     @JoinColumn(name = "level_id", nullable = false)
     private Level level;
+
+    @NotBlank(message = "University year is required")
+    @Size(min = 9, max = 9, message = "University year must be in format YYYY/YYYY")
+    private String universityYear;
 }

@@ -34,4 +34,6 @@ public class SemesterDTO {
     private Long levelId;
     @Schema(description = "Name of the associated academic level", accessMode = Schema.AccessMode.READ_ONLY, hidden = true)
     private String levelName;
+    @Schema(description = "Année universitaire du semestre")
+    private String universityYear;
 }
