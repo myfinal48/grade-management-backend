@@ -21,15 +21,15 @@ public class LevelController {
 
     private final LevelService levelService;
 
-    @PostMapping("/major/{majorId}")
+    @PostMapping("/major/{id}")
     @Operation(
             summary = "Create a new level for a major",
             description = "Adds a new level to the specified major if it does not already exist"
     )
     public ResponseEntity<LevelDTO> createLevel(
-            @PathVariable Long majorId,
+            @PathVariable Long id,
             @Valid @RequestBody LevelDTO levelDTO) {
-        LevelDTO created = levelService.createLevel(majorId, levelDTO);
+        LevelDTO created = levelService.createLevel(id, levelDTO);
         return ResponseEntity.ok(created);
     }
 
@@ -42,36 +42,32 @@ public class LevelController {
         return ResponseEntity.ok(levelService.getAllLevels());
     }
 
-
-    @PutMapping("/major/{majorId}/level/{levelId}")
+    @PutMapping("/{id}")
     @Operation(
             summary = "Update a level",
-            description = "Updates the specified level associated with a given major"
+            description = "Updates the specified level using data from the request body, including major ID"
     )
     public ResponseEntity<LevelDTO> updateLevel(
-            @PathVariable Long majorId,
-            @PathVariable Long levelId,
+            @PathVariable Long id,
             @Valid @RequestBody LevelDTO levelDTO) {
-        return ResponseEntity.ok(levelService.updateLevel(majorId, levelId, levelDTO));
+        return ResponseEntity.ok(levelService.updateLevel(id, levelDTO));
     }
 
-    @GetMapping("/{levelId}")
-    @Operation(
-            summary = "Get level by ID",
-            description = "Fetches the level details by its ID"
-    )
-    public ResponseEntity<LevelDTO> getLevelById(@PathVariable Long levelId) {
+
+    @GetMapping("/{id}")
+    public ResponseEntity<LevelDTO> getLevelById(@PathVariable("id") Long levelId) {
         return ResponseEntity.ok(levelService.getLevelById(levelId));
     }
 
-    @DeleteMapping("/{levelId}")
+
+    @DeleteMapping("/{id}")
     @Operation(
             summary = "Delete a level by ID",
             description = "Deletes the specified level if it exists, and returns the deleted level's details"
     )
     public ResponseEntity<LevelDTO> deleteLevel(
-            @PathVariable Long levelId) {
-        LevelDTO deletedLevel = levelService.deleteLevel(levelId);
+            @PathVariable Long id) {
+        LevelDTO deletedLevel = levelService.deleteLevel(id);
         return ResponseEntity.ok(deletedLevel);
     }
 

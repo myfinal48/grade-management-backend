@@ -25,7 +25,7 @@ public class SemesterController {
         this.semesterService = semesterService;
     }
 
-    @PostMapping("/create-semester")
+    @PostMapping
     @Operation(summary = "Create a new semester",
             description = "Creates a new semester associated with a specific academic level",
             responses = {
@@ -41,7 +41,7 @@ public class SemesterController {
         return ResponseEntity.status(HttpStatus.CREATED).body(createdSemester);
     }
 
-    @GetMapping("/getAll")
+    @GetMapping
     @Operation(summary = "Get all semesters",
             description = "Returns a list of all academic semesters",
             responses = {
@@ -96,21 +96,14 @@ public class SemesterController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/by-level/{levelId}")
-    @Operation(summary = "Get semesters by academic level",
-            description = "Returns all semesters associated with a specific academic level",
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "List of semesters for the level",
-                            content = @Content(schema = @Schema(implementation = SemesterDTO.class))),
-                    @ApiResponse(responseCode = "404", description = "Academic level not found")
-            })
+    @GetMapping("/by-level/{id}")
+    @Operation(summary = "Get semesters by level",
+            description = "Get all semesters that belong to the academic level with the given ID")
     public ResponseEntity<List<SemesterDTO>> getSemestersByLevel(
-            @PathVariable @Parameter(description = "ID of the academic level", required = true) Long levelId) {
-        List<SemesterDTO> semesters = semesterService.getSemestersByLevel(levelId);
+            @PathVariable("id") @Parameter(description = "ID of the academic level", required = true) Long id) {
+        List<SemesterDTO> semesters = semesterService.getSemestersByLevel(id);
         return ResponseEntity.ok(semesters);
     }
-
-
 
 
 

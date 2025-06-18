@@ -29,9 +29,9 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "No programs exist in the system")
     })
     @PostMapping
-    public ResponseEntity<List<MajorDTO>> createMajor(@Valid @RequestBody MajorDTO majorDTO) {
-        List<MajorDTO> majors = majorService.createMajor(majorDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(majors);
+    public ResponseEntity<MajorDTO> createMajor(@Valid @RequestBody MajorDTO majorDTO) {
+        MajorDTO createdMajor = majorService.createMajor(majorDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdMajor);
     }
 
     @Operation(summary = "Get all majors", description = "Fetches the list of all majors.")
@@ -71,7 +71,8 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "Major not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<MajorDTO> deleteMajor(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(majorService.deleteMajor(id));
+    public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) {
+        majorService.deleteMajor(id);
+        return ResponseEntity.noContent().build(); // HTTP 204 No Content
     }
 }
