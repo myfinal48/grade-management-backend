@@ -8,6 +8,14 @@ import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import org.apache.commons.compress.utils.IOUtils;
 import org.springframework.stereotype.Service;
+import com._projects.grade.dto.core.TranscriptDTO;
+import com._projects.grade.dto.core.TranscriptGradeDTO;
+import com._projects.grade.service.core.TranscriptService;
+import com._projects.grade.repository.security.UserRepository;
+import com._projects.grade.repository.core.SemesterRepository;
+import com._projects.grade.model.security.Role;
+import com._projects.grade.model.security.User;
+import com._projects.grade.model.core.Semester;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -23,10 +31,16 @@ import java.util.zip.ZipOutputStream;
 public class PdfGeneratorService {
 
     private final TranscriptRepository transcriptRepository;
+    private final TranscriptService transcriptService;
+    private final UserRepository userRepository;
+    private final SemesterRepository semesterRepository;
 
     // ✅ Injection du repository via constructeur
-    public PdfGeneratorService(TranscriptRepository transcriptRepository) {
+    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository) {
         this.transcriptRepository = transcriptRepository;
+        this.transcriptService = transcriptService;
+        this.userRepository = userRepository;
+        this.semesterRepository = semesterRepository;
     }
 
     public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto) throws DocumentException {
@@ -245,27 +259,61 @@ public class PdfGeneratorService {
     }
 
     public List<TranscriptPdfDto> getTranscriptsBySemester(String semester) {
-        List<Transcript> transcripts = transcriptRepository.findBySemester(semester);
+        // Récupérer les transcripts réels via le service
+        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(null, null, null);
         return transcripts.stream()
-                .map(transcript -> TranscriptPdfDto.builder()
-                        .studentName(transcript.getStudentName())
-                        .studentId(transcript.getStudentId())
-                        .program(transcript.getProgram())
-                        .level(transcript.getLevel())
-                        .academicYear(transcript.getAcademicYear())
-                        .semester(transcript.getSemester())
-                        .average(transcript.getAverage())
-                        .enrolledCredits(transcript.getEnrolledCredits())
-                        .validatedCredits(transcript.getValidatedCredits())
-                        .appreciation(transcript.getAppreciation())
-                        .grades(transcript.getGrades().stream()
-                                .map(grade -> new GradeDto(
-                                        grade.getCourseCode(),
-                                        grade.getSubject(),
-                                        grade.getGrade(),
-                                        grade.getCredits()
-                                ))
-                                .collect(Collectors.toList()))
+                .filter(dto -> semester.equals("all") || dto.getSemester().equalsIgnoreCase(semester))
+                .map(dto -> TranscriptPdfDto.builder()
+                        .studentName(dto.getName())
+                        .studentId(dto.getRegisterNumber())
+                        .program(dto.getMajor())
+                        .level(dto.getLevel())
+                        .academicYear(dto.getUniversityYear())
+                        .semester(dto.getSemester())
+                        .average(dto.getAverageGenerale() != null ? dto.getAverageGenerale() : 0.0)
+                        .enrolledCredits(dto.getCreditsRegistered() != null ? dto.getCreditsRegistered() : 0)
+                        .validatedCredits(dto.getCreditsValid() != null ? dto.getCreditsValid() : 0)
+                        .totalValidatedCredits(dto.getTotalCreditsValid() != null ? dto.getTotalCreditsValid() : 0)
+                        .cumulativeAverage(dto.getCumulativeAverage() != null ? dto.getCumulativeAverage() : 0.0)
+                        .appreciation("") // À adapter si tu veux une appréciation personnalisée
+                        .grades(dto.getGrades().stream().map(g -> new GradeDto(
+                                g.getCode(),
+                                g.getMajorName(),
+                                g.getValue(),
+                                g.getCredit()
+                        )).collect(Collectors.toList()))
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    public List<TranscriptPdfDto> getTranscriptsByIds(List<Long> studentIds, List<Long> semesterIds, String universityYear) {
+        if (studentIds == null || studentIds.isEmpty()) {
+            studentIds = userRepository.findByRole(Role.STUDENT).stream().map(User::getId).collect(Collectors.toList());
+        }
+        if (semesterIds == null || semesterIds.isEmpty()) {
+            semesterIds = semesterRepository.findAll().stream().map(Semester::getId).collect(Collectors.toList());
+        }
+        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(studentIds, semesterIds, universityYear);
+        return transcripts.stream()
+                .map(dto -> TranscriptPdfDto.builder()
+                        .studentName(dto.getName())
+                        .studentId(dto.getRegisterNumber())
+                        .program(dto.getMajor())
+                        .level(dto.getLevel())
+                        .academicYear(dto.getUniversityYear())
+                        .semester(dto.getSemester())
+                        .average(dto.getAverageGenerale() != null ? dto.getAverageGenerale() : 0.0)
+                        .enrolledCredits(dto.getCreditsRegistered() != null ? dto.getCreditsRegistered() : 0)
+                        .validatedCredits(dto.getCreditsValid() != null ? dto.getCreditsValid() : 0)
+                        .totalValidatedCredits(dto.getTotalCreditsValid() != null ? dto.getTotalCreditsValid() : 0)
+                        .cumulativeAverage(dto.getCumulativeAverage() != null ? dto.getCumulativeAverage() : 0.0)
+                        .appreciation("") // À adapter si tu veux une appréciation personnalisée
+                        .grades(dto.getGrades().stream().map(g -> new GradeDto(
+                                g.getCode(),
+                                g.getMajorName(),
+                                g.getValue(),
+                                g.getCredit()
+                        )).collect(Collectors.toList()))
                         .build())
                 .collect(Collectors.toList());
     }

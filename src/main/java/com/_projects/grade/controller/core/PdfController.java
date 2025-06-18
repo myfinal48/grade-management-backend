@@ -7,6 +7,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com._projects.grade.repository.security.UserRepository;
+import com._projects.grade.repository.core.SemesterRepository;
+import com._projects.grade.model.security.Role;
+import com._projects.grade.model.security.User;
+import com._projects.grade.model.core.Semester;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
@@ -17,20 +22,26 @@ import java.util.List;
 public class PdfController {
 
     private final PdfGeneratorService pdfGeneratorService;
+    private final UserRepository userRepository;
+    private final SemesterRepository semesterRepository;
 
     @GetMapping("/generate-multiple")
     public ResponseEntity<byte[]> generateMultipleTranscripts(
-            @RequestParam(required = false) String level,
-            @RequestParam(required = false) String semester
+            @RequestParam(required = false) List<Long> studentIds,
+            @RequestParam(required = false) List<Long> semesterIds,
+            @RequestParam(required = false) String universityYear
     ) {
         try {
-            List<TranscriptPdfDto> transcripts;
-
-            if (semester != null) {
-                transcripts = pdfGeneratorService.getTranscriptsBySemester(semester);
-            } else {
-                transcripts = pdfGeneratorService.getTranscriptsBySemester("all");
+            if (studentIds == null || studentIds.isEmpty()) {
+                studentIds = userRepository.findByRole(Role.STUDENT)
+                        .stream().map(User::getId).toList();
             }
+            if (semesterIds == null || semesterIds.isEmpty()) {
+                semesterIds = semesterRepository.findAll()
+                        .stream().map(Semester::getId).toList();
+            }
+
+            List<TranscriptPdfDto> transcripts = pdfGeneratorService.getTranscriptsByIds(studentIds, semesterIds, universityYear);
 
             ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(transcripts);
 
