@@ -25,6 +25,15 @@ public class SemesterController {
         this.semesterService = semesterService;
     }
 
+    @GetMapping("/by-level/{id}")
+    @Operation(summary = "Get semesters by level",
+            description = "Get all semesters that belong to the academic level with the given ID")
+    public ResponseEntity<List<SemesterDTO>> getSemestersByLevel(
+            @PathVariable("id") @Parameter(description = "ID of the academic level", required = true) Long id) {
+        List<SemesterDTO> semesters = semesterService.getSemestersByLevel(id);
+        return ResponseEntity.ok(semesters);
+    }
+
     @PostMapping
     @Operation(summary = "Create a new semester",
             description = "Creates a new semester associated with a specific academic level",
@@ -96,14 +105,7 @@ public class SemesterController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/by-level/{id}")
-    @Operation(summary = "Get semesters by level",
-            description = "Get all semesters that belong to the academic level with the given ID")
-    public ResponseEntity<List<SemesterDTO>> getSemestersByLevel(
-            @PathVariable("id") @Parameter(description = "ID of the academic level", required = true) Long id) {
-        List<SemesterDTO> semesters = semesterService.getSemestersByLevel(id);
-        return ResponseEntity.ok(semesters);
-    }
+
 
 
 
