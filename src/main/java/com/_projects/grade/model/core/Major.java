@@ -1,4 +1,4 @@
-package com._projects.grade.model.program;
+package com._projects.grade.model.core;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -11,16 +11,12 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Entity representing an academic program or major.
- * A program is a structured educational course of study (e.g., Computer Science, Business Administration).
- */
 @Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Program {
+public class Major {
 
     /**
      * Unique identifier for the program.
@@ -51,6 +47,6 @@ public class Program {
      * The relationship is bidirectional, with Program being the parent entity.
      * When a program is deleted, all its associated levels are also removed.
      */
-    @OneToMany(mappedBy = "program", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "major", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Level> levels = new ArrayList<>();
 }

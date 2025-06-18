@@ -1,6 +1,6 @@
-package com._projects.grade.controller.program;
+package com._projects.grade.controller.core;
 
-import com._projects.grade.dto.program.SemesterDTO;
+import com._projects.grade.dto.core.SemesterDTO;
 import com._projects.grade.service.core.SemesterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

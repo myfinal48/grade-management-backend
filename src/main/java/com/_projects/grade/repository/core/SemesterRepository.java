@@ -1,7 +1,8 @@
 package com._projects.grade.repository.core;
 
-import com._projects.grade.model.program.Level;
-import com._projects.grade.model.program.Semester;
+
+import com._projects.grade.model.core.Level;
+import com._projects.grade.model.core.Semester;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Arrays;

@@ -1,4 +1,5 @@
-package com._projects.grade.model.program;
+package com._projects.grade.model.core;
+
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -11,10 +12,6 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Entity representing an academic level within a program.
- * A level typically corresponds to a year or stage of study (e.g., First Year, Second Year).
- */
 @Entity
 @Data
 @AllArgsConstructor
@@ -44,8 +41,8 @@ public class Level {
      * This field cannot be null, ensuring every level is associated with a program.
      */
     @ManyToOne
-    @JoinColumn(name = "program_id", nullable = false)
-    private Program program;
+    @JoinColumn(name = "major_id", nullable = false)
+    private Major major;
 
     /**
      * Collection of semesters associated with this level.

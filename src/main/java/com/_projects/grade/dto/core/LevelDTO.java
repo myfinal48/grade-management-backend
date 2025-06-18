@@ -1,4 +1,4 @@
-package com._projects.grade.dto.program;
+package com._projects.grade.dto.core;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -37,11 +37,11 @@ public class LevelDTO {
      * Used to establish the relationship between Level and major.
      */
     @Schema(hidden = true)
-    @NotNull(message = "major ID is required")
-    private Long programId;
+    //@NotNull(message = "major ID is required")
+    private Long majorId;
 
     @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY, hidden = true)
-    private String programName;
+    private String majorName;
 
 
 
