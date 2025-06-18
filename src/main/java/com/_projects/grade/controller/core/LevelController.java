@@ -1,10 +1,8 @@
 package com._projects.grade.controller.core;
 
 import com._projects.grade.dto.core.LevelDTO;
-import com._projects.grade.dto.core.MajorDTO;
 import com._projects.grade.service.core.LevelService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,56 +17,41 @@ import java.util.List;
 @Tag(name = "Level Management", description = "Operations related to academic levels")
 public class LevelController {
 
-    private final LevelService levelService;
+  private final LevelService levelService;
 
-    @PostMapping("/major/{id}")
-    @Operation(
-            summary = "Create a new level for a major",
-            description = "Adds a new level to the specified major if it does not already exist"
-    )
-    public ResponseEntity<LevelDTO> createLevel(
-            @PathVariable Long id,
-            @Valid @RequestBody LevelDTO levelDTO) {
-        LevelDTO created = levelService.createLevel(id, levelDTO);
-        return ResponseEntity.ok(created);
-    }
+  @PostMapping("/major/{id}")
+  @Operation(summary = "Create a new level for a major", description = "Adds a new level to the specified major if it does not already exist")
+  public ResponseEntity<LevelDTO> createLevel(
+      @PathVariable Long id,
+      @Valid @RequestBody LevelDTO levelDTO) {
+    LevelDTO created = levelService.createLevel(id, levelDTO);
+    return ResponseEntity.ok(created);
+  }
 
-    @GetMapping
-    @Operation(
-            summary = "Get all levels",
-            description = "Returns a list of all academic levels"
-    )
-    public ResponseEntity<List<LevelDTO>> getAllLevels() {
-        return ResponseEntity.ok(levelService.getAllLevels());
-    }
+  @GetMapping
+  @Operation(summary = "Get all levels", description = "Returns a list of all academic levels")
+  public ResponseEntity<List<LevelDTO>> getAllLevels() {
+    return ResponseEntity.ok(levelService.getAllLevels());
+  }
 
-    @PutMapping("/{id}")
-    @Operation(
-            summary = "Update a level",
-            description = "Updates the specified level using data from the request body, including major ID"
-    )
-    public ResponseEntity<LevelDTO> updateLevel(
-            @PathVariable Long id,
-            @Valid @RequestBody LevelDTO levelDTO) {
-        return ResponseEntity.ok(levelService.updateLevel(id, levelDTO));
-    }
+  @PutMapping("/{id}")
+  @Operation(summary = "Update a level", description = "Updates the specified level using data from the request body, including major ID")
+  public ResponseEntity<LevelDTO> updateLevel(
+      @PathVariable Long id,
+      @Valid @RequestBody LevelDTO levelDTO) {
+    return ResponseEntity.ok(levelService.updateLevel(id, levelDTO));
+  }
 
+  @GetMapping("/{id}")
+  public ResponseEntity<LevelDTO> getLevelById(@PathVariable("id") Long levelId) {
+    return ResponseEntity.ok(levelService.getLevelById(levelId));
+  }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<LevelDTO> getLevelById(@PathVariable("id") Long levelId) {
-        return ResponseEntity.ok(levelService.getLevelById(levelId));
-    }
-
-
-    @DeleteMapping("/{id}")
-    @Operation(
-            summary = "Delete a level by ID",
-            description = "Deletes the specified level if it exists, and returns the deleted level's details"
-    )
-    public ResponseEntity<LevelDTO> deleteLevel(
-            @PathVariable Long id) {
-        LevelDTO deletedLevel = levelService.deleteLevel(id);
-        return ResponseEntity.ok(deletedLevel);
-    }
+  @DeleteMapping("/{id}")
+  @Operation(summary = "Delete a level by ID", description = "Deletes the specified level if it exists, and returns the deleted level's details")
+  public void deleteLevel(
+      @PathVariable Long id) {
+    levelService.deleteLevel(id);
+  }
 
 }

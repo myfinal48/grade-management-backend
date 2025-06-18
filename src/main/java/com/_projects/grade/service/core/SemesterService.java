@@ -1,22 +1,20 @@
 package com._projects.grade.service.core;
 
-
 import com._projects.grade.dto.core.SemesterDTO;
 
 import java.util.List;
 
 public interface SemesterService {
 
-    SemesterDTO createSemester(SemesterDTO semesterDTO, Long levelId);
+  SemesterDTO createSemester(SemesterDTO semesterDTO, Long levelId);
 
-    List<SemesterDTO> getAllSemesters();
+  List<SemesterDTO> getAllSemesters();
 
+  SemesterDTO updateSemester(Long id, SemesterDTO semesterDTO);
 
-    SemesterDTO updateSemester(Long id, SemesterDTO semesterDTO);
+  SemesterDTO getSemesterById(Long id);
 
-    SemesterDTO getSemesterById(Long id);
+  void deleteSemester(Long id);
 
-    void deleteSemester(Long id);
-
-    List<SemesterDTO> getSemestersByLevel(Long levelId);
+  List<SemesterDTO> getSemestersByLevel(Long levelId);
 }

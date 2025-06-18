@@ -9,10 +9,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Data Transfer Object for Level information.
- * Used for transferring level data between client and server without exposing entity relationships.
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -32,8 +28,6 @@ public class LevelDTO {
 
     @Schema(description = "Name of the associated major", accessMode = Schema.AccessMode.READ_ONLY, hidden = true)
     private String majorName;
-
-
 
 }
 

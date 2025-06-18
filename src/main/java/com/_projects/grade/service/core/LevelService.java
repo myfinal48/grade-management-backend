@@ -6,14 +6,13 @@ import java.util.List;
 
 public interface LevelService {
 
-    LevelDTO updateLevel(Long id, LevelDTO levelDTO);
+  LevelDTO updateLevel(Long id, LevelDTO levelDTO);
 
-    LevelDTO createLevel(Long majorId, LevelDTO levelDTO);
+  LevelDTO createLevel(Long majorId, LevelDTO levelDTO);
 
-   List<LevelDTO> getAllLevels();
+  List<LevelDTO> getAllLevels();
 
+  LevelDTO getLevelById(Long levelId);
 
-    LevelDTO getLevelById(Long levelId);
-
-    LevelDTO deleteLevel(Long levelId);
+  void deleteLevel(Long levelId);
 }
