@@ -95,7 +95,6 @@ public class TranscriptServiceImpl implements TranscriptService {
         "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-" + student.getRegistrationNumber()
     );
   }
-
   @Override
   public List<TranscriptDTO> generateStudentsTranscript() {
     // Récupérer tous les étudiants
@@ -116,5 +115,73 @@ public class TranscriptServiceImpl implements TranscriptService {
     return semesters.stream()
         .map(semester -> generateTranscript(etudiantId, semester.getId()))
         .collect(Collectors.toList());
+  }
+
+  @Override
+  public TranscriptDTO getTranscriptById(Long id) {
+    return transcriptRepository.findByIdWithDetails(id)
+            .map(this::convertToDTO)
+            .orElse(null);
+  }
+
+
+  @Override
+  public List<TranscriptDTO> getAllTranscripts() {
+    return transcriptRepository.findAllWithDetails().stream()
+            .map(this::convertToDTO)
+            .collect(Collectors.toList());
+  }
+
+  private TranscriptDTO convertToDTO(Transcript transcript) {
+    User student = transcript.getStudent();
+    Semester semester = transcript.getSemester();
+    List<Grade> grades = transcript.getGrades();
+
+    // Convertir les Grade en TranscriptGradeDTO
+    List<TranscriptGradeDTO> gradesDTO = grades.stream()
+            .map(grade -> new TranscriptGradeDTO(
+                    grade.getCourse().getCode(),
+                    grade.getCourse().getName(),
+                    grade.getValue(),
+                    grade.getCourse().getCredit(),
+                    calculator.calculateMentionMajor(grade.getValue())
+            ))
+            .collect(Collectors.toList());
+
+    int validCredits = grades.stream()
+            .filter(grade -> calculator.validateCredit(grade.getValue()))
+            .mapToInt(grade -> grade.getCourse().getCredit())
+            .sum();
+    int totalCredits = grades.stream()
+            .mapToInt(grade -> grade.getCourse().getCredit())
+            .sum();
+
+    double generalAverage = calculator.calculateWeightedAverage(gradesDTO);
+    String generalMention = calculator.calculateGeneralMention(generalAverage);
+    String result = calculator.calculateResult(generalAverage);
+
+    String major = semester.getLevel().getMajor() != null
+            ? semester.getLevel().getMajor().getName()
+            : "Non spécifié";
+
+    return new TranscriptDTO(
+            student.getFirstName() + " " + student.getLastName(),
+            student.getRegistrationNumber(),
+            major,
+            semester.getLevel().getName(),
+            semester.getUniversityYear(),
+            semester.getName(),
+            gradesDTO,
+            totalCredits,
+            validCredits,
+            generalAverage,
+            generalMention,
+            result,
+            0,   // totalCreditsValid (cumulatif - à compléter si nécessaire)
+            0.0, // cumulativeAverage (cumulatif - à compléter si nécessaire)
+            transcript.getGenerationDate(),
+            "Releve-" + semester.getLevel().getName() + "-" +
+                    semester.getName() + "-" + student.getRegistrationNumber()
+    );
   }
 }
