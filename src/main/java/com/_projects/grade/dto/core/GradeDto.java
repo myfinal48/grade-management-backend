@@ -9,7 +9,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Embeddable
-public class GradeDto {
+public class
+GradeDto {
     private String courseCode;
     private String subject;
     private String courseTitle;

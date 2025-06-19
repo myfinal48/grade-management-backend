@@ -13,4 +13,8 @@ public interface TranscriptService {
             List<Long> semesterIds,
             String universityYear
     );
+
+    TranscriptDTO getTranscriptById(Long id);
+
+    List<TranscriptDTO> getAllTranscripts();
 }
