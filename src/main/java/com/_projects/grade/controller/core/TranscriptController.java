@@ -41,28 +41,4 @@ public class TranscriptController {
                 transcriptService.getTranscriptsFlexible(studentIds, semesterIds, universityYear)
         );
     }
-
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
-    public ResponseEntity<TranscriptDTO> getTranscriptById(@PathVariable Long id) {
-        TranscriptDTO transcriptDTO = transcriptService.getTranscriptById(id);
-
-        if (transcriptDTO == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(transcriptDTO);
-    }
-
-    @GetMapping("/all")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<TranscriptDTO>> getAllTranscripts() {
-        List<TranscriptDTO> transcripts = transcriptService.getAllTranscripts();
-
-        if (transcripts.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-
-        return ResponseEntity.ok(transcripts);
-    }
 }
