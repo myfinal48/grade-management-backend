@@ -1,8 +1,11 @@
 package com._projects.grade.util.excelExport;
 
+import com._projects.grade.dto.core.TranscriptDTO;
+import com._projects.grade.dto.core.TranscriptGradeDTO;
 import com._projects.grade.model.core.Grade;
 import com._projects.grade.model.core.Transcript;
 import com._projects.grade.repository.core.TranscriptRepository;
+import com._projects.grade.service.core.TranscriptService;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -12,47 +15,88 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ExcelExportUtilImpl implements ExcelExportUtil {
 
     private static final String[] HEADERS = {"Code UE", "Matière", "Note", "Crédits"};
-    private final TranscriptRepository transcriptRepository;
+
+    private final TranscriptService transcriptService;
 
     @Override
-    public byte[] generateExcelTranscript(Long transcriptId)
-            throws IOException {
-        Transcript transcript = transcriptRepository.findById(transcriptId).orElseThrow();
+    public byte[] generateTranscriptsExcel(
+            List<Long> studentIds,
+            List<Long> semesterIds,
+            String universityYear) throws IOException {
+
+        // Récupération des transcripts via le service
+        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(
+                studentIds, semesterIds, universityYear
+        );
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            // Création de la feuille
-            Sheet sheet = workbook.createSheet("Relevé de Notes");
-
-            // Style des en-têtes
-            CellStyle headerStyle = createHeaderStyle(workbook);
-
-            // 1. En-tête du document
-            createHeaderSection(sheet, transcript, transcript.getStudent().getFirstName()+transcript.getStudent().getLastName(), transcript.getSemester().getName(), headerStyle);
-
-            // 2. Corps du tableau
-            int rowNum = createTableHeader(sheet, headerStyle);
-            for (Grade grade : transcript.getGrades()) {
-                Row row = sheet.createRow(rowNum++);
-                populateNoteRow(row, grade);
+            if (transcripts.isEmpty()) {
+                createEmptySheet(workbook);
+            } else if (transcripts.size() == 1) {
+                // Cas d'un seul transcript: une seule feuille avec nom complet
+                createSingleTranscriptSheet(workbook, transcripts.get(0));
+            } else {
+                // Cas multiple: une feuille par transcript
+                createMultiTranscriptSheets(workbook, transcripts);
             }
-
-            // 3. Pied de page avec moyenne
-            createFooterSection(sheet, rowNum, transcript.getGeneraleAverage());
-
-            // Ajustement automatique des colonnes
-            autoSizeColumns(sheet);
 
             workbook.write(out);
             return out.toByteArray();
         }
+    }
+
+    private void createEmptySheet(Workbook workbook) {
+        Sheet sheet = workbook.createSheet("Aucun relevé");
+        Row row = sheet.createRow(0);
+        row.createCell(0).setCellValue("Aucun relevé de notes disponible");
+    }
+
+    private void createSingleTranscriptSheet(Workbook workbook, TranscriptDTO transcript) {
+        String sheetName = "Relevé " + transcript.getRegisterNumber();
+        Sheet sheet = workbook.createSheet(sheetName);
+        fillTranscriptSheet(workbook, sheet, transcript);
+    }
+
+    private void createMultiTranscriptSheets(Workbook workbook, List<TranscriptDTO> transcripts) {
+        for (TranscriptDTO transcript : transcripts) {
+            String sheetName = generateSafeSheetName(transcript);
+            Sheet sheet = workbook.createSheet(sheetName);
+            fillTranscriptSheet(workbook, sheet, transcript);
+        }
+    }
+
+    private String generateSafeSheetName(TranscriptDTO transcript) {
+        String baseName = transcript.getRegisterNumber() + "_" + transcript.getSemester();
+        return baseName.replaceAll("[\\\\/:*?\\[\\]]", "").substring(0, Math.min(baseName.length(), 31));
+    }
+
+    private void fillTranscriptSheet(Workbook workbook, Sheet sheet, TranscriptDTO transcript) {
+        CellStyle headerStyle = createHeaderStyle(workbook);
+
+        // 1. En-tête du document
+        createHeaderSection(sheet, transcript, headerStyle);
+
+        // 2. Informations étudiant et semestre
+        createInfoSection(sheet, transcript);
+
+        // 3. Tableau des notes
+        int rowNum = createTableHeader(sheet, headerStyle);
+        populateGradesTable(workbook, sheet, transcript, rowNum);
+
+        // 4. Section des résultats
+        createResultsSection(sheet, rowNum + transcript.getGrades().size() + 1, transcript);
+
+        // Ajustement automatique des colonnes
+        autoSizeColumns(sheet);
     }
 
     private CellStyle createHeaderStyle(Workbook workbook) {
@@ -67,68 +111,69 @@ public class ExcelExportUtilImpl implements ExcelExportUtil {
         return style;
     }
 
-    private void createHeaderSection(Sheet sheet, Transcript transcript,
-                                     String etudiantNom, String semestreLibelle,
-                                     CellStyle headerStyle) {
-
-        // Ligne 1: Titre principal
+    private void createHeaderSection(Sheet sheet, TranscriptDTO transcript, CellStyle headerStyle) {
+        // Titre principal
         Row titleRow = sheet.createRow(0);
         Cell titleCell = titleRow.createCell(0);
-        titleCell.setCellValue("RELEVÉ DE NOTES - " + semestreLibelle.toUpperCase());
+        titleCell.setCellValue("RELEVÉ DE NOTES - " + transcript.getSemester().toUpperCase());
         titleCell.setCellStyle(headerStyle);
         sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 3));
+    }
 
-        // Ligne 2: Informations étudiant
-        Row infoRow = sheet.createRow(1);
-        infoRow.createCell(0).setCellValue("Étudiant: " + etudiantNom);
-        infoRow.createCell(2).setCellValue("Date: " +
-                transcript.getGenerationDate().format(DateTimeFormatter.ISO_DATE));
+    private void createInfoSection(Sheet sheet, TranscriptDTO transcript) {
+        // Informations étudiant
+        Row infoRow1 = sheet.createRow(1);
+        infoRow1.createCell(0).setCellValue("Étudiant: " + transcript.getName());
+        infoRow1.createCell(2).setCellValue("Matricule: " + transcript.getRegisterNumber());
+
+        Row infoRow2 = sheet.createRow(2);
+        infoRow2.createCell(0).setCellValue("Niveau: " + transcript.getLevel());
+        infoRow2.createCell(2).setCellValue("Filière: " + transcript.getMajor());
+
+        Row infoRow3 = sheet.createRow(3);
+        infoRow3.createCell(0).setCellValue("Année universitaire: " + transcript.getUniversityYear());
+        infoRow3.createCell(2).setCellValue("Date: " + transcript.getSignatureDate().format(DateTimeFormatter.ISO_DATE));
     }
 
     private int createTableHeader(Sheet sheet, CellStyle headerStyle) {
-        Row headerRow = sheet.createRow(3);
+        Row headerRow = sheet.createRow(5);
         for (int i = 0; i < HEADERS.length; i++) {
             Cell cell = headerRow.createCell(i);
             cell.setCellValue(HEADERS[i]);
             cell.setCellStyle(headerStyle);
         }
-        return 4; // Prochaine ligne disponible
+        return 6;
     }
 
-    private void populateNoteRow(Row row, Grade grade) {
-        // Colonne 0 : code de l'UE issu de la Course liée
-        row.createCell(0)
-                .setCellValue(grade.getCourse().getCode());
+    private void populateGradesTable(Workbook workbook, Sheet sheet, TranscriptDTO transcript, int startRow) {
+        int rowNum = startRow;
+        for (TranscriptGradeDTO grade : transcript.getGrades()) {
+            Row row = sheet.createRow(rowNum++);
+            populateGradeRow(workbook, row, grade);
+        }
+    }
 
-        // Colonne 1 : nom de la matière issu de la Course liée
-        row.createCell(1)
-                .setCellValue(grade.getCourse().getName());
+    private void populateGradeRow(Workbook workbook, Row row, TranscriptGradeDTO grade) {
+        row.createCell(0).setCellValue(grade.getCode());
+        row.createCell(1).setCellValue(grade.getMajorName());
 
-        // Colonne 2 : valeur de la note
         Cell noteCell = row.createCell(2);
         noteCell.setCellValue(grade.getValue());
-        noteCell.setCellStyle(
-                createNoteCellStyle(
-                        row.getSheet().getWorkbook(),
-                        grade.getValue()
-                )
-        );
+        noteCell.setCellStyle(createGradeCellStyle(workbook, grade.getValue()));
 
-        // Colonne 3 : crédits de la matière issu de la Course liée
-        row.createCell(3)
-                .setCellValue(grade.getCourse().getCredit());
+        row.createCell(3).setCellValue(grade.getCredit());
     }
 
-    private CellStyle createNoteCellStyle(Workbook workbook, Double valeur) {
+    private CellStyle createGradeCellStyle(Workbook workbook, Double value) {
         CellStyle style = workbook.createCellStyle();
 
-        if (valeur < 10) {
+        if (value < 10) {
             style.setFillForegroundColor(IndexedColors.RED.getIndex());
             style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
             Font font = workbook.createFont();
             font.setColor(IndexedColors.WHITE.getIndex());
             style.setFont(font);
-        } else if (valeur >= 16) {
+        } else if (value >= 16) {
             Font font = workbook.createFont();
             font.setColor(IndexedColors.DARK_GREEN.getIndex());
             font.setBold(true);
@@ -138,21 +183,40 @@ public class ExcelExportUtilImpl implements ExcelExportUtil {
         return style;
     }
 
-    private void createFooterSection(Sheet sheet, int rowNum, Double moyenne) {
-        Row footerRow = sheet.createRow(rowNum + 1);
-        footerRow.createCell(0).setCellValue("MOYENNE GÉNÉRALE");
+    private void createResultsSection(Sheet sheet, int startRow, TranscriptDTO transcript) {
+        int rowIndex = startRow;
 
-        Cell moyenneCell = footerRow.createCell(2);
-        moyenneCell.setCellValue(moyenne);
+        // Crédits
+        Row creditsRow = sheet.createRow(rowIndex++);
+        creditsRow.createCell(0).setCellValue("CRÉDITS INSCRITS:");
+        creditsRow.createCell(1).setCellValue(transcript.getCreditsRegistered());
+
+        Row validCreditsRow = sheet.createRow(rowIndex++);
+        validCreditsRow.createCell(0).setCellValue("CRÉDITS VALIDÉS:");
+        validCreditsRow.createCell(1).setCellValue(transcript.getCreditsValid());
+
+        // Moyenne
+        Row averageRow = sheet.createRow(rowIndex++);
+        averageRow.createCell(0).setCellValue("MOYENNE GÉNÉRALE:");
+        Cell averageCell = averageRow.createCell(1);
+        averageCell.setCellValue(transcript.getAverageGenerale());
+
+        // Mention
+        Row mentionRow = sheet.createRow(rowIndex++);
+        mentionRow.createCell(0).setCellValue("MENTION:");
+        mentionRow.createCell(1).setCellValue(transcript.getGeneralMention());
+
+        // Résultat
+        Row resultRow = sheet.createRow(rowIndex);
+        resultRow.createCell(0).setCellValue("RÉSULTAT:");
+        resultRow.createCell(1).setCellValue(transcript.getResult());
 
         // Style pour la moyenne
-        CellStyle style = sheet.getWorkbook().createCellStyle();
-        Font font = sheet.getWorkbook().createFont();
-        font.setBold(true);
-        font.setFontHeightInPoints((short) 12);
-        style.setFont(font);
-        style.setBorderTop(BorderStyle.MEDIUM);
-        moyenneCell.setCellStyle(style);
+        CellStyle boldStyle = sheet.getWorkbook().createCellStyle();
+        Font boldFont = sheet.getWorkbook().createFont();
+        boldFont.setBold(true);
+        boldStyle.setFont(boldFont);
+        averageCell.setCellStyle(boldStyle);
     }
 
     private void autoSizeColumns(Sheet sheet) {

@@ -3,6 +3,7 @@ package com._projects.grade.controller;
 import com._projects.grade.util.excelExport.ExcelExportUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,28 +15,42 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/export")
-@Tag(name = "Excel Export", description = "API pour l'exportation des données en format Excel")
+@Tag(name = "Excel Export", description = "API pour l'exportation des relevés de notes en format Excel")
 public class ExcelExportController {
 
     private final ExcelExportUtil excelExportUtil;
 
     @Operation(
-            summary = "Exporter un relevé de notes",
-            description = "Génère un fichier Excel contenant le relevé de notes d'un étudiant pour un semestre donné",
+            summary = "Exporter des relevés de notes",
+            description = "Génère un fichier Excel contenant les relevés de notes filtrés par étudiants, semestres et année universitaire",
             parameters = {
                     @Parameter(
-                            name = "transcriptId",
-                            description = "ID du relevé de notes à exporter",
+                            name = "studentIds",
+                            description = "Liste des IDs étudiants",
                             required = true,
-                            example = "123"
-                    )
+                            array = @ArraySchema(schema = @Schema(type = "integer", example = "1"))
+                    ),
+                    @Parameter(
+                            name = "semesterIds",
+                            description = "Liste des IDs semestres",
+                            required = true,
+                            array = @ArraySchema(schema = @Schema(type = "integer", example = "1"))
+                    ),
+                    @Parameter(
+                            name = "universityYear",
+                            description = "Année universitaire (optionnelle)",
+                            example = "2023-2024")
             }
     )
     @ApiResponses(value = {
@@ -47,29 +62,37 @@ public class ExcelExportController {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Requête invalide"
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Relevé de notes non trouvé"
+                    description = "Requête invalide - paramètres manquants ou incorrects"
             ),
             @ApiResponse(
                     responseCode = "500",
                     description = "Erreur interne du serveur"
             )
     })
-    @GetMapping("/releve-notes/{transcriptId}")
-    public ResponseEntity<Resource> exportReleveNotes(
-            @PathVariable Long transcriptId
-    ) throws IOException {
-        byte[] excelData = excelExportUtil.generateExcelTranscript(transcriptId);
-        ByteArrayResource resource = new ByteArrayResource(excelData);
+    @GetMapping("/transcripts")
+    public ResponseEntity<Resource> exportTranscripts(
+            @RequestParam("studentIds") List<Long> studentIds,
+            @RequestParam("semesterIds") List<Long> semesterIds,
+            @RequestParam(value = "universityYear", required = false) String universityYear
+    ) {
+        try {
+            byte[] excelData = excelExportUtil.generateTranscriptsExcel(studentIds, semesterIds, universityYear);
+            ByteArrayResource resource = new ByteArrayResource(excelData);
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=releve_notes_" + transcriptId + ".xlsx")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(excelData.length)
-                .body(resource);
+            String fileName = "releves_notes_" + System.currentTimeMillis() + ".xlsx";
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentLength(excelData.length)
+                    .body(resource);
+
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError()
+                    .body(new ByteArrayResource("Erreur lors de la génération du fichier Excel".getBytes()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(new ByteArrayResource(e.getMessage().getBytes()));
+        }
     }
 }
