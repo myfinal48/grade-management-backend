@@ -1,5 +1,7 @@
 package com._projects.grade.service;
 
+import com._projects.grade.dto.auth.RegisterRequest;
+import com._projects.grade.dto.auth.UpdateUserRequestData;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 
@@ -7,9 +9,9 @@ import java.util.List;
 
 public interface UserService {
 
-    User createUser(User user);
+    User createUser(RegisterRequest user);
 
-    User updateUser(Long userId, User user);
+    User updateUser(Long userId, UpdateUserRequestData user);
 
     void deleteUser(Long userId);
 
@@ -19,5 +21,4 @@ public interface UserService {
 
     List<User> getUsersByRole(Role role);
 
-    // Potentially add methods for password reset, enabling/disabling users etc.
 }

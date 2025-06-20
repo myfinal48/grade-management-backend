@@ -67,4 +67,10 @@ public class GradeController {
     List<Grade> grades = gradeService.getGradesByStudentId(id);
     return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
   }
+
+  @GetMapping("/teacher/{id}")
+  public ResponseEntity<List<GradeResponseData>> getGradesByTeacherId(@PathVariable Long id) {
+    List<Grade> grades = gradeService.getGradesByTeacherId(id);
+    return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
+  }
 }

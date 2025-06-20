@@ -36,7 +36,7 @@ public class CourseController {
 
   @GetMapping("/{id}")
   @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-  public ResponseEntity<Course> getCourseById(@PathVariable Long id) {
+  public ResponseEntity<Course> getCourseById(@PathVariable Long id) throws Exception {
     Course course = courseService.getCourseById(id);
     return ResponseEntity.ok(course);
   }
@@ -51,6 +51,19 @@ public class CourseController {
   public ResponseEntity<Course> updateCourse(@PathVariable Long id, @RequestBody @Valid CourseRequestData data) {
     Course course = courseService.updateCourse(id, data);
     return ResponseEntity.ok(course);
+  }
+
+  @PutMapping("/{courseId}/assign/{teacherId}")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<Course> assignTeacherToCourse(@PathVariable Long courseId, @PathVariable Long teacherId) {
+    Course course = courseService.assignTeacherToCourse(courseId, teacherId);
+    return ResponseEntity.ok(course);
+  }
+
+  @GetMapping("/teacher/{id}")
+  public ResponseEntity<List<Course>> getCoursesByTeacherId(@PathVariable Long id) {
+    List<Course> courses = courseService.getCoursesByTeacherId(id);
+    return ResponseEntity.ok(courses);
   }
 
   @DeleteMapping("/{id}")

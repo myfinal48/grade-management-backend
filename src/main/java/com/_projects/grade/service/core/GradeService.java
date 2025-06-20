@@ -17,4 +17,6 @@ public interface GradeService {
   List<Grade> getGradesByStudentId(Long studentId);
 
   void deleteGrade(Long id);
+
+  List<Grade> getGradesByTeacherId(Long teacherId);
 }
