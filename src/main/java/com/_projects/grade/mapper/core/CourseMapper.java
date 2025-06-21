@@ -11,6 +11,11 @@ public class CourseMapper {
     courseResponseData.setName(course.getName());
     courseResponseData.setDescription(course.getDescription());
     courseResponseData.setCredit(course.getCredit());
+    courseResponseData.setId(course.getId());
+    if (course.getTeacher() != null) {
+      courseResponseData.setTeacherId(course.getTeacher().getId());
+      courseResponseData.setTeacherName(course.getTeacher().getFirstName() + " " + course.getTeacher().getLastName());
+    }
     return courseResponseData;
   }
 }

@@ -13,4 +13,7 @@ public class CourseResponseData {
   private String name;
   private String description;
   private Integer credit;
+  private Long teacherId;
+  private String teacherName;
+  private Long id;
 }

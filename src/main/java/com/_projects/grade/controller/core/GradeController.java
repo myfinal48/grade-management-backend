@@ -42,7 +42,6 @@ public class GradeController {
   }
 
   @GetMapping
-  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<List<GradeResponseData>> getAllGrades() {
     List<Grade> grades = gradeService.getAllGrades();
     return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
