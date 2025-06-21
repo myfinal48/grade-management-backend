@@ -36,39 +36,39 @@ public class GradeController {
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<GradeResponseData> getGradeById(@PathVariable Long id) {
+  public ResponseEntity<GradeResponseData> getGradeById(@PathVariable Long id) throws Exception {
     Grade grade = gradeService.getGradeById(id);
     return ResponseEntity.ok(GradeMapper.toGradeResponseData(grade));
   }
 
   @GetMapping
-  public ResponseEntity<List<GradeResponseData>> getAllGrades() {
+  public ResponseEntity<List<GradeResponseData>> getAllGrades() throws Exception {
     List<Grade> grades = gradeService.getAllGrades();
     return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
   }
 
   @PutMapping("/{id}")
   @PreAuthorize("hasRole('TEACHER')")
-  public ResponseEntity<GradeResponseData> updateGrade(@PathVariable Long id, @RequestBody GradeRequestData gradeRequestData) {
+  public ResponseEntity<GradeResponseData> updateGrade(@PathVariable Long id, @RequestBody GradeRequestData gradeRequestData) throws Exception {
     Grade grade = gradeService.updateGrade(id, gradeRequestData);
     return ResponseEntity.ok(GradeMapper.toGradeResponseData(grade));
   }
 
   @DeleteMapping("/{id}")
   @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
-  public ResponseEntity<Void> deleteGrade(@PathVariable Long id) {
+  public ResponseEntity<Void> deleteGrade(@PathVariable Long id) throws Exception {
     gradeService.deleteGrade(id);
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/student/{id}")
-  public ResponseEntity<List<GradeResponseData>> getGradesByStudentId(@PathVariable Long id) {
+  public ResponseEntity<List<GradeResponseData>> getGradesByStudentId(@PathVariable Long id) throws Exception {
     List<Grade> grades = gradeService.getGradesByStudentId(id);
     return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
   }
 
   @GetMapping("/teacher/{id}")
-  public ResponseEntity<List<GradeResponseData>> getGradesByTeacherId(@PathVariable Long id) {
+  public ResponseEntity<List<GradeResponseData>> getGradesByTeacherId(@PathVariable Long id) throws Exception {
     List<Grade> grades = gradeService.getGradesByTeacherId(id);
     return ResponseEntity.ok(grades.stream().map(GradeMapper::toGradeResponseData).collect(Collectors.toList()));
   }

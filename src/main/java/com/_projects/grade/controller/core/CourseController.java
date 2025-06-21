@@ -31,7 +31,7 @@ public class CourseController {
 
   @GetMapping
   @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-  public ResponseEntity<List<CourseResponseData>> getAllCourses() {
+  public ResponseEntity<List<CourseResponseData>> getAllCourses() throws Exception {
     List<CourseResponseData> courses = courseService.getAllCourses().stream().map(CourseMapper::toCourseResponseData).toList();
     return ResponseEntity.ok(courses);
   }
@@ -44,33 +44,33 @@ public class CourseController {
   }
 
   @PostMapping
-  public ResponseEntity<CourseResponseData> createCourse(@RequestBody @Valid CourseRequestData data) {
+  public ResponseEntity<CourseResponseData> createCourse(@RequestBody @Valid CourseRequestData data) throws Exception {
     Course course = courseService.createCourse(data);
     return ResponseEntity.ok(CourseMapper.toCourseResponseData(course));
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<CourseResponseData> updateCourse(@PathVariable Long id, @RequestBody @Valid CourseRequestData data) {
+  public ResponseEntity<CourseResponseData> updateCourse(@PathVariable Long id, @RequestBody @Valid CourseRequestData data)throws Exception {
     Course course = courseService.updateCourse(id, data);
     return ResponseEntity.ok(CourseMapper.toCourseResponseData(course));
   }
 
   @PutMapping("/{courseId}/assign/{teacherId}")
   @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<CourseResponseData> assignTeacherToCourse(@PathVariable Long courseId, @PathVariable Long teacherId) {
+  public ResponseEntity<CourseResponseData> assignTeacherToCourse(@PathVariable Long courseId, @PathVariable Long teacherId) throws Exception {
     Course course = courseService.assignTeacherToCourse(courseId, teacherId);
     return ResponseEntity.ok(CourseMapper.toCourseResponseData(course));
   }
 
   @GetMapping("/teacher/{id}")
   @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-  public ResponseEntity<List<CourseResponseData>> getCoursesByTeacherId(@PathVariable Long id) {
+  public ResponseEntity<List<CourseResponseData>> getCoursesByTeacherId(@PathVariable Long id) throws Exception {
     List<CourseResponseData> courses = courseService.getCoursesByTeacherId(id).stream().map(CourseMapper::toCourseResponseData).toList();
     return ResponseEntity.ok(courses);
   }
 
   @DeleteMapping("/{id}")
-  public void deleteCourse(@PathVariable Long id) {
+  public void deleteCourse(@PathVariable Long id) throws Exception {
     courseService.deleteCourse(id);
   }
 }

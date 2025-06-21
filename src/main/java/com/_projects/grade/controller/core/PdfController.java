@@ -30,7 +30,7 @@ public class PdfController {
             @RequestParam(required = false) List<Long> studentIds,
             @RequestParam(required = false) List<Long> semesterIds,
             @RequestParam(required = false) String universityYear
-    ) {
+    ) throws Exception{
         try {
             if (studentIds == null || studentIds.isEmpty()) {
                 studentIds = userRepository.findByRole(Role.STUDENT)
