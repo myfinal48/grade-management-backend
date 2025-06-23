@@ -14,5 +14,9 @@ public interface CourseService {
 
   Course updateCourse(Long id, CourseRequestData data);
 
+  Course assignTeacherToCourse(Long courseId, Long teacherId);
+
+  List<Course> getCoursesByTeacherId(Long teacherId);
+
   void deleteCourse(Long id);
 }

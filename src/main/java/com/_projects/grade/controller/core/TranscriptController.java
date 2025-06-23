@@ -29,7 +29,7 @@ public class TranscriptController {
             @RequestParam(required = false) List<Long> studentIds,
             @RequestParam(required = false) List<Long> semesterIds,
             @RequestParam(required = false) String universityYear
-    ) {
+    ) throws Exception{
         if (studentIds == null || studentIds.isEmpty()) {
             studentIds = userRepository.findByRole(com._projects.grade.model.security.Role.STUDENT)
                 .stream().map(User::getId).collect(Collectors.toList());

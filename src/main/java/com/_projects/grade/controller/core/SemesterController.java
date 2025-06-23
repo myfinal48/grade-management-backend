@@ -29,7 +29,7 @@ public class SemesterController {
     @Operation(summary = "Get semesters by level",
             description = "Get all semesters that belong to the academic level with the given ID")
     public ResponseEntity<List<SemesterDTO>> getSemestersByLevel(
-            @PathVariable("id") @Parameter(description = "ID of the academic level", required = true) Long id) {
+            @PathVariable("id") @Parameter(description = "ID of the academic level", required = true) Long id) throws Exception{
         List<SemesterDTO> semesters = semesterService.getSemestersByLevel(id);
         return ResponseEntity.ok(semesters);
     }
@@ -45,7 +45,7 @@ public class SemesterController {
             })
     public ResponseEntity<SemesterDTO> createSemester(
             @RequestBody @Parameter(description = "Semester data to create", required = true) SemesterDTO semesterDTO,
-            @RequestParam @Parameter(description = "ID of the associated academic level", required = true) Long levelId) {
+            @RequestParam @Parameter(description = "ID of the associated academic level", required = true) Long levelId) throws Exception{
         SemesterDTO createdSemester = semesterService.createSemester(semesterDTO, levelId);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdSemester);
     }
@@ -57,7 +57,7 @@ public class SemesterController {
                     @ApiResponse(responseCode = "200", description = "List of all semesters",
                             content = @Content(schema = @Schema(implementation = SemesterDTO.class)))
             })
-    public ResponseEntity<List<SemesterDTO>> getAllSemesters() {
+    public ResponseEntity<List<SemesterDTO>> getAllSemesters() throws Exception{
         List<SemesterDTO> semesters = semesterService.getAllSemesters();
         return ResponseEntity.ok(semesters);
     }
@@ -73,7 +73,7 @@ public class SemesterController {
             })
     public ResponseEntity<SemesterDTO> updateSemester(
             @PathVariable @Parameter(description = "ID of the semester to update", required = true) Long id,
-            @RequestBody @Parameter(description = "Updated semester data", required = true) SemesterDTO semesterDTO) {
+            @RequestBody @Parameter(description = "Updated semester data", required = true) SemesterDTO semesterDTO) throws Exception{
         SemesterDTO updatedSemester = semesterService.updateSemester(id, semesterDTO);
         return ResponseEntity.ok(updatedSemester);
     }
@@ -87,7 +87,7 @@ public class SemesterController {
                     @ApiResponse(responseCode = "404", description = "Semester not found")
             })
     public ResponseEntity<SemesterDTO> getSemesterById(
-            @PathVariable @Parameter(description = "ID of the semester to retrieve", required = true) Long id) {
+            @PathVariable @Parameter(description = "ID of the semester to retrieve", required = true) Long id) throws Exception{
         SemesterDTO semesterDTO = semesterService.getSemesterById(id);
         return ResponseEntity.ok(semesterDTO);
     }
@@ -100,7 +100,7 @@ public class SemesterController {
                     @ApiResponse(responseCode = "404", description = "Semester not found")
             })
     public ResponseEntity<Void> deleteSemester(
-            @PathVariable @Parameter(description = "ID of the semester to delete", required = true) Long id) {
+            @PathVariable @Parameter(description = "ID of the semester to delete", required = true) Long id) throws Exception{
         semesterService.deleteSemester(id);
         return ResponseEntity.noContent().build();
     }

@@ -14,4 +14,6 @@ public interface GradeRepository extends JpaRepository<Grade,Long> {
   
   List<Grade> findByStudentIdAndCourse_SemesterId(Long studentId, Long semesterId);
   
+  List<Grade> findByCourse_TeacherId(Long teacherId);
+  
 }

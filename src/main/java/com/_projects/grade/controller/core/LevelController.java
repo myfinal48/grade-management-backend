@@ -23,14 +23,14 @@ public class LevelController {
   @Operation(summary = "Create a new level for a major", description = "Adds a new level to the specified major if it does not already exist")
   public ResponseEntity<LevelDTO> createLevel(
       @PathVariable Long id,
-      @Valid @RequestBody LevelDTO levelDTO) {
+      @Valid @RequestBody LevelDTO levelDTO) throws Exception{
     LevelDTO created = levelService.createLevel(id, levelDTO);
     return ResponseEntity.ok(created);
   }
 
   @GetMapping
   @Operation(summary = "Get all levels", description = "Returns a list of all academic levels")
-  public ResponseEntity<List<LevelDTO>> getAllLevels() {
+  public ResponseEntity<List<LevelDTO>> getAllLevels() throws Exception{
     return ResponseEntity.ok(levelService.getAllLevels());
   }
 
@@ -38,19 +38,19 @@ public class LevelController {
   @Operation(summary = "Update a level", description = "Updates the specified level using data from the request body, including major ID")
   public ResponseEntity<LevelDTO> updateLevel(
       @PathVariable Long id,
-      @Valid @RequestBody LevelDTO levelDTO) {
+      @Valid @RequestBody LevelDTO levelDTO) throws Exception{
     return ResponseEntity.ok(levelService.updateLevel(id, levelDTO));
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<LevelDTO> getLevelById(@PathVariable("id") Long levelId) {
+  public ResponseEntity<LevelDTO> getLevelById(@PathVariable("id") Long levelId) throws Exception{
     return ResponseEntity.ok(levelService.getLevelById(levelId));
   }
 
   @DeleteMapping("/{id}")
   @Operation(summary = "Delete a level by ID", description = "Deletes the specified level if it exists, and returns the deleted level's details")
   public void deleteLevel(
-      @PathVariable Long id) {
+      @PathVariable Long id) throws Exception{
     levelService.deleteLevel(id);
   }
 

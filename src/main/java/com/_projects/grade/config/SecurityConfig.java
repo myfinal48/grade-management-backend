@@ -60,10 +60,6 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**").permitAll() // Allow WebSocket handshake/SockJS endpoint
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Explicitly allow ADMIN access to user endpoints here for diagnostics (Can be removed if @PreAuthorize works)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/users/**").hasRole(String.valueOf(Role.ADMIN))
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/**").hasRole(String.valueOf(Role.ADMIN))
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/admin/users/**").hasRole(String.valueOf(Role.ADMIN))
-                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/users/**").hasRole(String.valueOf(Role.ADMIN))
                         .anyRequest().authenticated() // Require authentication for all other requests
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS)) // Use stateless sessions for JWT

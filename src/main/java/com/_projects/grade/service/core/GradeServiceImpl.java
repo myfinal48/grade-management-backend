@@ -79,4 +79,9 @@ public class GradeServiceImpl implements GradeService {
   public List<Grade> getGradesByStudentId(Long studentId) {
     return gradeRepository.findByStudentId(studentId);
   }
+
+  @Override
+  public List<Grade> getGradesByTeacherId(Long teacherId) {
+    return gradeRepository.findByCourse_TeacherId(teacherId);
+  }
 }

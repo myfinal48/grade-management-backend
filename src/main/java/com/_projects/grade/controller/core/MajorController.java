@@ -29,7 +29,7 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "No programs exist in the system")
     })
     @PostMapping
-    public ResponseEntity<MajorDTO> createMajor(@Valid @RequestBody MajorDTO majorDTO) {
+    public ResponseEntity<MajorDTO> createMajor(@Valid @RequestBody MajorDTO majorDTO) throws Exception{
         MajorDTO createdMajor = majorService.createMajor(majorDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdMajor);
     }
@@ -40,7 +40,7 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "No majors found")
     })
     @GetMapping
-    public ResponseEntity<List<MajorDTO>> getAllMajors() {
+    public ResponseEntity<List<MajorDTO>> getAllMajors() throws Exception{
         return ResponseEntity.ok(majorService.getAllMajor());
     }
 
@@ -50,7 +50,7 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "Major not found")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<MajorDTO> getMajorById(@PathVariable("id") Long id) {
+    public ResponseEntity<MajorDTO> getMajorById(@PathVariable("id") Long id) throws Exception{
         return ResponseEntity.ok(majorService.getMajorById(id));
     }
 
@@ -61,7 +61,7 @@ public class MajorController {
             @ApiResponse(responseCode = "400", description = "Invalid or duplicate major name")
     })
     @PutMapping("/{id}")
-    public ResponseEntity<MajorDTO> updateMajor(@PathVariable("id") Long id, @Valid @RequestBody MajorDTO updatedMajor) {
+    public ResponseEntity<MajorDTO> updateMajor(@PathVariable("id") Long id, @Valid @RequestBody MajorDTO updatedMajor) throws Exception{
         return ResponseEntity.ok(majorService.updateMajor(id, updatedMajor));
     }
 
@@ -71,7 +71,7 @@ public class MajorController {
             @ApiResponse(responseCode = "404", description = "Major not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) throws Exception{
         majorService.deleteMajor(id);
         return ResponseEntity.noContent().build(); // HTTP 204 No Content
     }

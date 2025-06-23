@@ -1,5 +1,6 @@
 package com._projects.grade.model.core;
 
+import com._projects.grade.model.security.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -25,6 +26,10 @@ public class Course {
   @JsonIgnore
   @JoinColumn(name = "semester_id")
   private Semester semester;
+  @ManyToOne
+  @JsonIgnore
+  @JoinColumn(name = "teacher_id", nullable = true)
+  private User teacher;
   private String code;
   private String name;
   private String description;

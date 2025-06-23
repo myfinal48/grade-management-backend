@@ -1,5 +1,7 @@
 package com._projects.grade.controller;
 
+import com._projects.grade.dto.auth.RegisterRequest;
+import com._projects.grade.dto.auth.UpdateUserRequestData;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.service.UserService;
@@ -20,21 +22,21 @@ public class AdminUserController {
 
     // GET /api/v1/admin/users - List users (optionally filtered by role)
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers(@RequestParam(required = false) Role role) {
+    public ResponseEntity<List<User>> getAllUsers(@RequestParam(required = false) Role role) throws Exception{
         List<User> users = (role == null) ? userService.getAllUsers() : userService.getUsersByRole(role);
         return ResponseEntity.ok(users);
     }
 
     // GET /api/v1/admin/users/{id} - Get a single user by ID
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+    public ResponseEntity<User> getUserById(@PathVariable Long id) throws Exception{
         User user = userService.getUserById(id); // Assumes service throws exception if not found
         return ResponseEntity.ok(user);
     }
 
     // POST /api/v1/admin/users - Create a new user (TEMPORARY DIAGNOSTIC VERSION)
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) { // Temporarily remove RequestBody
+    public ResponseEntity<User> createUser(@RequestBody RegisterRequest user)throws Exception { // Temporarily remove RequestBody
         System.out.println(">>> DIAGNOSTIC: createUser endpoint reached by authenticated user."); // Add log
          User createdUser = userService.createUser(user); // Temporarily comment out service call
          return new ResponseEntity<>(createdUser, HttpStatus.CREATED); // Temporarily comment out original return
@@ -42,14 +44,14 @@ public class AdminUserController {
 
     // PUT /api/v1/admin/users/{id} - Update an existing user
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequestData user) throws Exception{
         User updatedUser = userService.updateUser(id, user);
         return ResponseEntity.ok(updatedUser);
     }
 
     // DELETE /api/v1/admin/users/{id} - Delete a user
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) throws Exception{
         userService.deleteUser(id);
         return ResponseEntity.noContent().build(); // Standard response for successful delete
     }
