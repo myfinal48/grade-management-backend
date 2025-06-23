@@ -95,7 +95,6 @@ public class TranscriptServiceImpl implements TranscriptService {
         "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-" + student.getRegistrationNumber()
     );
   }
-
   @Override
   public List<TranscriptDTO> generateStudentsTranscript() {
     // Récupérer tous les étudiants
