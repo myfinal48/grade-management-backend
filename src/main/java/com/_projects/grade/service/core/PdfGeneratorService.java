@@ -16,6 +16,7 @@ import com._projects.grade.repository.core.SemesterRepository;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.model.core.Semester;
+import com._projects.grade.service.core.UniversityInfoService;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -34,13 +35,15 @@ public class PdfGeneratorService {
     private final TranscriptService transcriptService;
     private final UserRepository userRepository;
     private final SemesterRepository semesterRepository;
+    private final UniversityInfoService universityInfoService;
 
     // ✅ Injection du repository via constructeur
-    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository) {
+    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository, UniversityInfoService universityInfoService) {
         this.transcriptRepository = transcriptRepository;
         this.transcriptService = transcriptService;
         this.userRepository = userRepository;
         this.semesterRepository = semesterRepository;
+        this.universityInfoService = universityInfoService;
     }
 
     public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto) throws DocumentException {
@@ -51,30 +54,43 @@ public class PdfGeneratorService {
             PdfWriter writer = PdfWriter.getInstance(document, out);
             document.open();
 
+            // Récupération des infos université dynamiquement
+            var universityInfo = universityInfoService.getUniversityInfo();
+
             // En-tête
             PdfPTable headerTable = new PdfPTable(2);
             headerTable.setWidthPercentage(100);
             headerTable.setWidths(new float[]{1, 4});
 
-            InputStream logoStream = getClass().getClassLoader().getResourceAsStream("static/logo.png");
-            if (logoStream != null) {
-                Image logo = Image.getInstance(IOUtils.toByteArray(logoStream));
-                logo.scaleToFit(76, 76);
-                PdfPCell logoCell = new PdfPCell(logo, true);
-                logoCell.setBorder(Rectangle.NO_BORDER);
-                headerTable.addCell(logoCell);
+            // Gestion du logo dynamique
+            if (universityInfo != null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
+                java.nio.file.Path logoPath = java.nio.file.Paths.get(universityInfo.getLogoUrl());
+                if (java.nio.file.Files.exists(logoPath)) {
+                    java.io.InputStream logoStream = java.nio.file.Files.newInputStream(logoPath);
+                    Image logo = Image.getInstance(IOUtils.toByteArray(logoStream));
+                    logo.scaleToFit(55, 55);
+                    PdfPCell logoCell = new PdfPCell(logo, true);
+                    logoCell.setBorder(Rectangle.NO_BORDER);
+                    headerTable.addCell(logoCell);
+                } else {
+                    headerTable.addCell("");
+                }
             } else {
                 headerTable.addCell("");
             }
 
             Font universityFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
-            Paragraph universityInfo = new Paragraph();
-            universityInfo.add(new Chunk("PKFokam University of Excellence\n", universityFont));
-            universityInfo.add("123 Tradex Emana, 69007 Yaoundé\n");
-            universityInfo.add("Tel.: +237 6 21 14 53 92\n");
-            universityInfo.add("www.univ-pkf.fr");
+            Paragraph universityInfoParagraph = new Paragraph();
+            if (universityInfo != null) {
+                universityInfoParagraph.add(new Chunk(universityInfo.getName() + "\n", universityFont));
+                universityInfoParagraph.add(universityInfo.getAddress() + "\n");
+                universityInfoParagraph.add("Tel.: " + universityInfo.getPhone() + "\n");
+                universityInfoParagraph.add(universityInfo.getWebsite());
+            } else {
+                universityInfoParagraph.add(new Chunk("Nom Université inconnu\n", universityFont));
+            }
 
-            PdfPCell infoCell = new PdfPCell(universityInfo);
+            PdfPCell infoCell = new PdfPCell(universityInfoParagraph);
             infoCell.setBorder(Rectangle.NO_BORDER);
             infoCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
             headerTable.addCell(infoCell);
@@ -131,9 +147,10 @@ public class PdfGeneratorService {
 
             // Résultats
             document.add(new Paragraph("RÉSULTATS DU SEMESTRE", sectionFont));
+            document.add(new Paragraph("\n"));
             PdfPTable resultsTable = new PdfPTable(2);
             resultsTable.setWidthPercentage(100);
-            resultsTable.setWidths(new float[]{1, 1});
+            resultsTable.setWidths(new float[]{1, 3});
             addInfoRow(resultsTable, "Enrolled Credits:", String.valueOf(dto.getEnrolledCredits()));
             addInfoRow(resultsTable, "Validated Credits:", String.valueOf(dto.getValidatedCredits()));
             addInfoRow(resultsTable, "Average:", String.format("%.1f/20", dto.getAverage()));
