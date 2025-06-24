@@ -1,15 +1,20 @@
 package com._projects.grade.controller.core;
 
 import org.springframework.web.bind.annotation.*;
-
+import com._projects.grade.model.core.Template;
+import com._projects.grade.service.core.TemplateService;
+import lombok.RequiredArgsConstructor;
+import java.util.List;
 
 @RequestMapping("${api.prefix}/templates") // Chemin de base pour toutes les méthodes
 @RestController
+@RequiredArgsConstructor
 public class TemplateController {
+    private final TemplateService templateService;
 
     @GetMapping // GET /templates
-    public String getTemplates() {
-        return "Liste des templates";
+    public List<Template> getTemplates() {
+        return templateService.getTemplates();
     }
 
     @GetMapping("/{id}") // GET /templates/{id}

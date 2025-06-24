@@ -2,10 +2,17 @@ package com._projects.grade.service.core;
 
 import com._projects.grade.dto.core.TemplateDTO;
 import com._projects.grade.model.core.Template;
+import com._projects.grade.repository.core.TemplateRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@RequiredArgsConstructor
+@Service
 public class TemplateServiceImpl implements TemplateService {
+
+    private final TemplateRepository templateRepository;
 
     @Override
     public Template createTemplate(TemplateDTO dto) {
@@ -24,7 +31,7 @@ public class TemplateServiceImpl implements TemplateService {
 
     @Override
     public List<Template> getTemplates() {
-        return List.of();
+        return templateRepository.findAll();
     }
 
     @Override
