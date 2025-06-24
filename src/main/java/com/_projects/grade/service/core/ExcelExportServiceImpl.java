@@ -1,11 +1,7 @@
-package com._projects.grade.util.excelExport;
+package com._projects.grade.service.core;
 
 import com._projects.grade.dto.core.TranscriptDTO;
 import com._projects.grade.dto.core.TranscriptGradeDTO;
-import com._projects.grade.model.core.Grade;
-import com._projects.grade.model.core.Transcript;
-import com._projects.grade.repository.core.TranscriptRepository;
-import com._projects.grade.service.core.TranscriptService;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -19,7 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class ExcelExportUtilImpl implements ExcelExportUtil {
+public class ExcelExportServiceImpl implements ExcelExportService {
 
     private static final String[] HEADERS = {"Code UE", "Matière", "Note", "Crédits"};
 

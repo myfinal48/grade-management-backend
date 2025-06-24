@@ -1,6 +1,6 @@
-package com._projects.grade.controller;
+package com._projects.grade.controller.core;
 
-import com._projects.grade.util.excelExport.ExcelExportUtil;
+import com._projects.grade.service.core.ExcelExportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -29,7 +29,7 @@ import java.util.List;
 @Tag(name = "Excel Export", description = "API pour l'exportation des relevés de notes en format Excel")
 public class ExcelExportController {
 
-    private final ExcelExportUtil excelExportUtil;
+    private final ExcelExportService excelExportUtil;
 
     @Operation(
             summary = "Exporter des relevés de notes",

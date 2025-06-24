@@ -1,6 +1,6 @@
-package com._projects.grade.controller;
+package com._projects.grade.controller.core;
 
-import com._projects.grade.util.email.EmailService;
+import com._projects.grade.service.core.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;

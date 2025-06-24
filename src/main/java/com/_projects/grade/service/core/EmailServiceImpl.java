@@ -1,4 +1,4 @@
-package com._projects.grade.util.email;
+package com._projects.grade.service.core;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;

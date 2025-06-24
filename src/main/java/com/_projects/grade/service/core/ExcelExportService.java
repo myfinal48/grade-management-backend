@@ -1,9 +1,9 @@
-package com._projects.grade.util.excelExport;
+package com._projects.grade.service.core;
 
 import java.io.IOException;
 import java.util.List;
 
-public interface ExcelExportUtil {
+public interface ExcelExportService {
     /**
      * Génère un fichier Excel contenant le relevé de notes d'un étudiant
      *

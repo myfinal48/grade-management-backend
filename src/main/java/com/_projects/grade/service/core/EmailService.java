@@ -1,4 +1,4 @@
-package com._projects.grade.util.email;
+package com._projects.grade.service.core;
 
 public interface EmailService {
     void sendEmail(String to, String subject, String body);
