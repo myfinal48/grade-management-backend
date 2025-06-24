@@ -5,7 +5,7 @@ import com._projects.grade.dto.core.TranscriptPdfDto;
 import com._projects.grade.repository.core.TranscriptRepository;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
-import org.apache.commons.compress.utils.IOUtils;
+import org.springframework.messaging.support.AbstractSubscribableChannel;
 import org.springframework.stereotype.Service;
 import com._projects.grade.dto.core.TranscriptDTO;
 import com._projects.grade.repository.security.UserRepository;
@@ -13,6 +13,11 @@ import com._projects.grade.repository.core.SemesterRepository;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.model.core.Semester;
+import io.minio.MinioClient;
+import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.http.Method;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -24,6 +29,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import java.net.URL;
 
+import static java.lang.System.out;
+
 @Service
 public class PdfGeneratorService {
 
@@ -32,17 +39,24 @@ public class PdfGeneratorService {
     private final UserRepository userRepository;
     private final SemesterRepository semesterRepository;
     private final UniversityInfoService universityInfoService;
+    private final AbstractSubscribableChannel clientOutboundChannel;
+    @Autowired
+    private MinioClient minioClient;
+    @Value("${minio.bucket-name}")
+    private String minioBucket;
 
     // ✅ Injection du repository via constructeur
-    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository, UniversityInfoService universityInfoService) {
+    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository, UniversityInfoService universityInfoService, AbstractSubscribableChannel clientOutboundChannel) {
         this.transcriptRepository = transcriptRepository;
         this.transcriptService = transcriptService;
         this.userRepository = userRepository;
         this.semesterRepository = semesterRepository;
         this.universityInfoService = universityInfoService;
+        this.clientOutboundChannel = clientOutboundChannel;
     }
 
-    public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto) throws DocumentException {
+    // Nouvelle version : accepte l'ID d'université
+    public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto, Long universityId) throws DocumentException {
         Document document = new Document(PageSize.A4, 36, 36, 46, 46);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -50,8 +64,10 @@ public class PdfGeneratorService {
             PdfWriter writer = PdfWriter.getInstance(document, out);
             document.open();
 
-            // Récupération des infos université dynamiquement
-            var universityInfo = universityInfoService.getUniversityInfo();
+            // Récupération des infos université dynamiquement selon l'ID
+            var universityInfo = (universityId != null)
+                    ? universityInfoService.getUniversityInfoById(universityId)
+                    : universityInfoService.getUniversityInfo();
 
             // En-tête
             PdfPTable headerTable = new PdfPTable(2);
@@ -62,12 +78,25 @@ public class PdfGeneratorService {
             if (universityInfo != null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
                 try {
                     java.io.InputStream logoStream;
-                    if (universityInfo.getLogoUrl().startsWith("http")) {
-                        // Récupère le logo depuis une URL (MinIO ou autre)
-                        logoStream = new URL(universityInfo.getLogoUrl()).openStream();
+                    String logoUrl = universityInfo.getLogoUrl();
+                    // Si c'est une URL MinIO locale, on génère une URL signée
+                    if (logoUrl.startsWith("http://localhost:9000") || logoUrl.startsWith("https://localhost:9001")) {
+                        String objectName = logoUrl.substring(logoUrl.indexOf(minioBucket) + minioBucket.length() + 1);
+                        String presignedUrl = minioClient.getPresignedObjectUrl(
+                            GetPresignedObjectUrlArgs.builder()
+                                .method(Method.GET)
+                                .bucket(minioBucket)
+                                .object(objectName)
+                                .expiry(60 * 10) // 10 minutes
+                                .build()
+                        );
+                        logoStream = new URL(presignedUrl).openStream();
+                    } else if (logoUrl.startsWith("http")) {
+                        // Récupère le logo depuis une URL (autre que MinIO local)
+                        logoStream = new URL(logoUrl).openStream();
                     } else {
                         // Récupère le logo depuis le disque local (pour compatibilité)
-                        java.nio.file.Path logoPath = java.nio.file.Paths.get(universityInfo.getLogoUrl());
+                        java.nio.file.Path logoPath = java.nio.file.Paths.get(logoUrl);
                         if (!java.nio.file.Files.exists(logoPath)) {
                             headerTable.addCell("");
                             logoStream = null;
@@ -256,7 +285,7 @@ public class PdfGeneratorService {
              ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
 
             for (TranscriptPdfDto dto : dtoList) {
-                ByteArrayInputStream pdfStream = generateTranscriptPdf(dto);
+                ByteArrayInputStream pdfStream = generateTranscriptPdf(dto, null);
                 ZipEntry zipEntry = new ZipEntry(generatePdfFileName(dto));
                 zipOutputStream.putNextEntry(zipEntry);
                 byte[] buffer = new byte[1024];
@@ -276,6 +305,30 @@ public class PdfGeneratorService {
         }
     }
 
+    public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList, Long universityId) throws DocumentException {
+        try (ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
+             ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
+
+            for (TranscriptPdfDto dto : dtoList) {
+                ByteArrayInputStream pdfStream = generateTranscriptPdf(dto, universityId); // <-- Passe l'ID ici
+                ZipEntry zipEntry = new ZipEntry(generatePdfFileName(dto));
+                zipOutputStream.putNextEntry(zipEntry);
+                byte[] buffer = new byte[1024];
+                int bytesRead;
+                while ((bytesRead = pdfStream.read(buffer)) != -1) {
+                    zipOutputStream.write(buffer, 0, bytesRead);
+                }
+                zipOutputStream.closeEntry();
+                pdfStream.close();
+            }
+
+            zipOutputStream.finish();
+            return new ByteArrayInputStream(zipOut.toByteArray());
+
+        } catch (Exception e) {
+            throw new DocumentException("Error during PDF batch generation", e);
+        }
+    }
     private String generatePdfFileName(TranscriptPdfDto dto) {
         String nameClean = dto.getStudentName()
                 .replaceAll("[^a-zA-Z0-9\\-_\\s]", "")
