@@ -9,6 +9,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.errors.MinioException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +29,12 @@ import java.util.UUID;
 public class UniversityInfoController {
 
     private final UniversityInfoService universityInfoService;
+    @Autowired
+    private MinioClient minioClient;
+    @Value("${minio.bucket-name}")
+    private String minioBucket;
+    @Value("${minio.url}")
+    private String minioUrl;
     private static final String UPLOAD_DIR = "uploads/logos/";
 
     // GET (All)
@@ -46,7 +57,7 @@ public class UniversityInfoController {
 
 
     // POST (Create)
-    @PostMapping(consumes = {"multipart/form-data"})
+    @PostMapping(consumes = {"multipart/form-data", "application/octet-stream"})
     @Operation(summary = "Créer de nouvelles infos universitaires")
     public ResponseEntity<?> createUniversityInfo(
             @RequestPart("name") String name,
@@ -79,17 +90,19 @@ public class UniversityInfoController {
     }
 
     // PUT (Update)
-    @PutMapping(consumes = {"multipart/form-data"})
+    @PutMapping(consumes = {"multipart/form-data", "application/octet-stream"})
     @Operation(summary = "Mettre à jour les infos universitaires")
     public ResponseEntity<?> updateUniversityInfo(
-            @RequestPart("id") Long id,
-            @RequestPart("name") String name,
-            @RequestPart("address") String address,
-            @RequestPart("phone") String phone,
-            @RequestPart("website") String website,
+            @RequestParam("id") Long id,
+            @RequestParam("name") String name,
+            @RequestParam("address") String address,
+            @RequestParam("phone") String phone,
+            @RequestParam("website") String website,
             @RequestPart(value = "logo", required = false) MultipartFile logoFile) {
 
         try {
+            // On récupère l'entité existante pour conserver l'ancien logo si besoin
+            UniversityInfo existing = universityInfoService.getUniversityInfoById(id);
             UniversityInfo info = new UniversityInfo();
             info.setId(id);
             info.setName(name);
@@ -100,6 +113,9 @@ public class UniversityInfoController {
             if (logoFile != null && !logoFile.isEmpty()) {
                 String logoUrl = saveLogoFile(logoFile);
                 info.setLogoUrl(logoUrl);
+            } else {
+                // On garde l'ancien logo si aucun nouveau n'est envoyé
+                info.setLogoUrl(existing.getLogoUrl());
             }
 
             UniversityInfo updated = universityInfoService.updateUniversityInfo(info);
@@ -125,17 +141,24 @@ public class UniversityInfoController {
 
     // Méthode utilitaire pour sauvegarder les fichiers
     private String saveLogoFile(MultipartFile file) throws IOException {
-        Path uploadPath = Paths.get(UPLOAD_DIR);
-        if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
+        try {
+            String originalFilename = file.getOriginalFilename();
+            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String newFilename = java.util.UUID.randomUUID() + fileExtension;
+
+            // Upload dans MinIO
+            minioClient.putObject(
+                PutObjectArgs.builder()
+                    .bucket(minioBucket)
+                    .object("logos/" + newFilename)
+                    .stream(file.getInputStream(), file.getSize(), -1)
+                    .contentType(file.getContentType())
+                    .build()
+            );
+            // Retourne l'URL d'accès au logo (à adapter selon la config MinIO/public)
+            return minioUrl.replaceAll("/$","") + "/" + minioBucket + "/logos/" + newFilename;
+        } catch (Exception e) {
+            throw new IOException("Erreur lors de l'upload MinIO: " + e.getMessage(), e);
         }
-
-        String originalFilename = file.getOriginalFilename();
-        String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        String newFilename = UUID.randomUUID() + fileExtension;
-        Path filePath = uploadPath.resolve(newFilename);
-
-        file.transferTo(filePath);
-        return UPLOAD_DIR + newFilename;
     }
 }

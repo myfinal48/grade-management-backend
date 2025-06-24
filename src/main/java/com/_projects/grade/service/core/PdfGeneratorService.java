@@ -2,31 +2,27 @@ package com._projects.grade.service.core;
 
 import com._projects.grade.dto.core.GradeDto;
 import com._projects.grade.dto.core.TranscriptPdfDto;
-import com._projects.grade.model.core.Transcript;
 import com._projects.grade.repository.core.TranscriptRepository;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import org.apache.commons.compress.utils.IOUtils;
 import org.springframework.stereotype.Service;
 import com._projects.grade.dto.core.TranscriptDTO;
-import com._projects.grade.dto.core.TranscriptGradeDTO;
-import com._projects.grade.service.core.TranscriptService;
 import com._projects.grade.repository.security.UserRepository;
 import com._projects.grade.repository.core.SemesterRepository;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.model.core.Semester;
-import com._projects.grade.service.core.UniversityInfoService;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import java.net.URL;
 
 @Service
 public class PdfGeneratorService {
@@ -64,15 +60,29 @@ public class PdfGeneratorService {
 
             // Gestion du logo dynamique
             if (universityInfo != null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
-                java.nio.file.Path logoPath = java.nio.file.Paths.get(universityInfo.getLogoUrl());
-                if (java.nio.file.Files.exists(logoPath)) {
-                    java.io.InputStream logoStream = java.nio.file.Files.newInputStream(logoPath);
-                    Image logo = Image.getInstance(IOUtils.toByteArray(logoStream));
-                    logo.scaleToFit(55, 55);
-                    PdfPCell logoCell = new PdfPCell(logo, true);
-                    logoCell.setBorder(Rectangle.NO_BORDER);
-                    headerTable.addCell(logoCell);
-                } else {
+                try {
+                    java.io.InputStream logoStream;
+                    if (universityInfo.getLogoUrl().startsWith("http")) {
+                        // Récupère le logo depuis une URL (MinIO ou autre)
+                        logoStream = new URL(universityInfo.getLogoUrl()).openStream();
+                    } else {
+                        // Récupère le logo depuis le disque local (pour compatibilité)
+                        java.nio.file.Path logoPath = java.nio.file.Paths.get(universityInfo.getLogoUrl());
+                        if (!java.nio.file.Files.exists(logoPath)) {
+                            headerTable.addCell("");
+                            logoStream = null;
+                        } else {
+                            logoStream = java.nio.file.Files.newInputStream(logoPath);
+                        }
+                    }
+                    if (logoStream != null) {
+                        Image logo = Image.getInstance(org.apache.commons.compress.utils.IOUtils.toByteArray(logoStream));
+                        logo.scaleToFit(55, 55);
+                        PdfPCell logoCell = new PdfPCell(logo, true);
+                        logoCell.setBorder(Rectangle.NO_BORDER);
+                        headerTable.addCell(logoCell);
+                    }
+                } catch (Exception e) {
                     headerTable.addCell("");
                 }
             } else {
@@ -170,7 +180,6 @@ public class PdfGeneratorService {
             // Signature
             Paragraph signature = new Paragraph();
             signature.add(new Chunk("Signature du Responsable", sectionFont));
-            signature.add(new Chunk("\n\n\n"));
             signature.add(new Chunk("Date: " + new SimpleDateFormat("dd/MM/yyyy").format(new Date())));
             signature.setAlignment(Element.ALIGN_RIGHT);
             signature.setSpacingBefore(28f);
