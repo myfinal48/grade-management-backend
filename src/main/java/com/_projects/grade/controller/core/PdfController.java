@@ -29,7 +29,8 @@ public class PdfController {
     public ResponseEntity<byte[]> generateMultipleTranscripts(
             @RequestParam(required = false) List<Long> studentIds,
             @RequestParam(required = false) List<Long> semesterIds,
-            @RequestParam(required = false) String universityYear
+            @RequestParam(required = false) String universityYear,
+            @RequestParam(required = false) Long universityId // <-- Ajout ici
     ) throws Exception{
         try {
             if (studentIds == null || studentIds.isEmpty()) {
@@ -43,7 +44,7 @@ public class PdfController {
 
             List<TranscriptPdfDto> transcripts = pdfGeneratorService.getTranscriptsByIds(studentIds, semesterIds, universityYear);
 
-            ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(transcripts);
+            ByteArrayInputStream zipStream = pdfGeneratorService.generateTranscriptsBatch(transcripts, universityId); // <-- Passe l'ID ici
 
             HttpHeaders headers = new HttpHeaders();
             headers.add("Content-Disposition", "attachment; filename=transcripts.zip");
