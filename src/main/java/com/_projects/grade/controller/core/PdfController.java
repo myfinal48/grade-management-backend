@@ -18,7 +18,7 @@ import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v1/pdf-transcript")
+@RequestMapping("${api.prefix}/pdf-transcript")
 public class PdfController {
 
     private final PdfGeneratorService pdfGeneratorService;

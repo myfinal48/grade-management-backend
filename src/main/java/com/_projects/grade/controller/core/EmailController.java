@@ -16,7 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
 @RestController
-@RequestMapping("/api/v1/emails")
+@RequestMapping("${api.prefix}/emails")
 @RequiredArgsConstructor
 @Tag(name = "Email Service", description = "API pour l'envoi d'emails")
 public class EmailController {

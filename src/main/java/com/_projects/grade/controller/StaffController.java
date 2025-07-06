@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/staff") // New base path for staff-related info
+@RequestMapping("${api.prefix}/staff") // New base path for staff-related info
 @RequiredArgsConstructor
 public class StaffController {
 

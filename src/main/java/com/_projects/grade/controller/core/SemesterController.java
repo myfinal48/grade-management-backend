@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/semesters")
+@RequestMapping("${api.prefix}/semesters")
 @Tag(name = "Semester Management", description = "Endpoints for managing academic semesters")
 public class SemesterController {
 

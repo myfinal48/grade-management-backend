@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/levels")
+@RequestMapping("${api.prefix}/levels")
 @RequiredArgsConstructor
 @Tag(name = "Level Management", description = "Operations related to academic levels")
 public class LevelController {

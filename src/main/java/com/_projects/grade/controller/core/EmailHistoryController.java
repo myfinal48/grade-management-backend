@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/emails/history")
+@RequestMapping("${api.prefix}/emails/history")
 @RequiredArgsConstructor
 public class EmailHistoryController {
     private final EmailHistoryService emailHistoryService;

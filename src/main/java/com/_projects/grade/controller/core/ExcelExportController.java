@@ -26,7 +26,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/export")
+@RequestMapping("${api.prefix}/export")
 @Tag(name = "Excel Export", description = "API pour l'exportation des relevés de notes en format Excel")
 public class ExcelExportController {
 
@@ -70,7 +70,7 @@ public class ExcelExportController {
                     description = "Erreur interne du serveur"
             )
     })
-    @PreAuthorize("hasRole('ADMIN') || hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN') ?? hasRole('TEACHER')")
     @GetMapping("/transcripts")
     public ResponseEntity<Resource> exportTranscripts(
             @RequestParam("studentIds") List<Long> studentIds,

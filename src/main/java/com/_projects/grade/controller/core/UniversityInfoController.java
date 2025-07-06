@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/university-info")
+@RequestMapping("${api.prefix}/university-info")
 @RequiredArgsConstructor
 @Tag(name = "University Info", description = "Gestion des informations universitaires")
 public class UniversityInfoController {
