@@ -27,7 +27,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("${api.prefix}/export")
-@Tag(name = "Excel Export", description = "API pour l'exportation des relevés de notes en format Excel")
+@Tag(name = "export-controller", description = "API pour l'exportation des relevés de notes en format Excel")
 public class ExcelExportController {
 
     private final ExcelExportService excelExportUtil;

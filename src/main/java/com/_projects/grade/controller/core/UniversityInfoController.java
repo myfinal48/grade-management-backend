@@ -25,7 +25,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("${api.prefix}/university-info")
 @RequiredArgsConstructor
-@Tag(name = "University Info", description = "Gestion des informations universitaires")
+@Tag(name = "university-info-controller", description = "Gestion des informations universitaires")
 public class UniversityInfoController {
 
     private final UniversityInfoService universityInfoService;

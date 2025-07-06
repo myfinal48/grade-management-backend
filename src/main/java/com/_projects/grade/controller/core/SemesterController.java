@@ -16,7 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("${api.prefix}/semesters")
-@Tag(name = "Semester Management", description = "Endpoints for managing academic semesters")
+@Tag(name = "semester-controller", description = "Endpoints for managing academic semesters")
 public class SemesterController {
 
     private final SemesterService semesterService;

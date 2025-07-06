@@ -18,7 +18,7 @@ import java.io.IOException;
 @RestController
 @RequestMapping("${api.prefix}/emails")
 @RequiredArgsConstructor
-@Tag(name = "Email Service", description = "API pour l'envoi d'emails")
+@Tag(name = "email-controller", description = "API pour l'envoi d'emails")
 public class EmailController {
 
     private final EmailService emailService;
