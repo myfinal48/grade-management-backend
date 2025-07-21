@@ -5,8 +5,10 @@ import com._projects.grade.dto.auth.UpdateUserRequestData;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.repository.security.UserRepository;
+import com._projects.grade.service.core.EmailService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,36 +19,66 @@ import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder; // Needed for encoding password on create/update
+    private final EmailService emailService;
 
     @Override
     @Transactional
     public User createUser(RegisterRequest user) {
-      User newUser = new User();
-      newUser.setUsername(user.getUsername());
-      newUser.setEmail(user.getEmail());
-      newUser.setPassword(passwordEncoder.encode(user.getPassword()));
-      newUser.setFirstName(user.getFirstName());
-      newUser.setLastName(user.getLastName());
-      newUser.setRegistrationNumber(user.getRegistrationNumber());
-      newUser.setRole(user.getRole());
-        // Basic validation (more robust validation can be added)
-        Objects.requireNonNull(user, "User cannot be null");
+        // --- Validation ---
+        Objects.requireNonNull(user, "User request cannot be null");
         if (!StringUtils.hasText(user.getPassword())) {
-            throw new IllegalArgumentException("Password cannot be empty for new user");
+            throw new IllegalArgumentException("Password cannot be empty for a new user");
         }
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email already exists: " + user.getEmail());
         }
-//         Add username check if username is intended to be unique and is provided
-         if (StringUtils.hasText(user.getUsername()) && userRepository.findByUsername(user.getUsername()).isPresent()) {
-             throw new IllegalArgumentException("Username already exists: " + user.getUsername());
-         }
+        if (StringUtils.hasText(user.getUsername())) {
+            if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+                // Message d'erreur générique
+                throw new IllegalArgumentException("Ce nom d'utilisateur est déjà utilisé.");
+            }
+        }
 
-        return userRepository.save(newUser);
+        // --- User Creation ---
+        User newUser = new User();
+        newUser.setUsername(user.getUsername());
+        newUser.setEmail(user.getEmail());
+        newUser.setFirstName(user.getFirstName());
+        newUser.setLastName(user.getLastName());
+        newUser.setRegistrationNumber(user.getRegistrationNumber());
+        newUser.setRole(user.getRole());
+
+        // Store raw password for email, then encode for persistence
+        String rawPassword = user.getPassword();
+        newUser.setPassword(passwordEncoder.encode(rawPassword));
+
+        User savedUser = userRepository.save(newUser);
+
+        // --- Email Notification ---
+        if (savedUser.getEmail() != null) {
+            String subject = "Bienvenue ! Vos identifiants de connexion";
+            String body = "Bonjour " + savedUser.getFirstName() + ",\n\n" +
+                          "Votre compte sur la plateforme de gestion des notes a été créé avec succès.\n\n" +
+                          "Voici vos identifiants pour vous connecter :\n" +
+                          "Email : " + savedUser.getEmail() + "\n" +
+                          "Mot de passe : " + rawPassword + "\n\n" +
+                          "Nous vous conseillons de changer votre mot de passe après votre première connexion.\n\n" +
+                          "Cordialement,\n" +
+                          "L'administration";
+            try {
+                emailService.sendEmail(savedUser.getEmail(), subject, body);
+            } catch (Exception e) {
+                // Utilisation d'un logger professionnel
+                log.error("Could not send welcome email to {}: {}", savedUser.getEmail(), e.getMessage());
+            }
+        }
+
+        return savedUser;
     }
 
     @Override

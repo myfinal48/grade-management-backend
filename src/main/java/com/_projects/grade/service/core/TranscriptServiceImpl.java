@@ -25,6 +25,7 @@ public class TranscriptServiceImpl implements TranscriptService {
   private final SemesterRepository semesterRepository;
   private final AverageCalculator calculator;
   private final TranscriptRepository transcriptRepository;
+  private final EmailService emailService;
 
   @Override
   public List<TranscriptDTO> getTranscriptsFlexible(
@@ -76,7 +77,7 @@ public class TranscriptServiceImpl implements TranscriptService {
     String major = semester.getLevel().getMajor() != null ? semester.getLevel().getMajor().getName() : "Non spécifié";
 
     // Construction du DTO
-    return new TranscriptDTO(
+    TranscriptDTO transcriptDTO = new TranscriptDTO(
         student.getFirstName() + " " + student.getLastName(),
         student.getRegistrationNumber(),
         major,
@@ -94,6 +95,26 @@ public class TranscriptServiceImpl implements TranscriptService {
         LocalDate.now(),
         "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-" + student.getRegistrationNumber()
     );
+
+    // --- Email Notification ---
+    if (student.getEmail() != null) {
+        try {
+            String subject = "Confirmation de génération de votre relevé de notes";
+            String body = "Bonjour " + student.getFirstName() + ",\n\n" +
+                          "Nous vous confirmons que votre relevé de notes pour le semestre " + semester.getName() + " (" + semester.getUniversityYear() + ") a été généré.\n\n" +
+                          "Vous pouvez le consulter sur la plateforme.\n\n" +
+                          "Cordialement,\n" +
+                          "Le service de scolarité";
+
+            emailService.sendEmail(student.getEmail(), subject, body);
+
+        } catch (Exception e) {
+            System.err.println("Failed to send transcript generation confirmation email for student " + student.getEmail() + ": " + e.getMessage());
+            // Log error but do not interrupt the main flow
+        }
+    }
+    
+    return transcriptDTO;
   }
   @Override
   public List<TranscriptDTO> generateStudentsTranscript() {
