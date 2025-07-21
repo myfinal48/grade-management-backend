@@ -8,6 +8,7 @@ import com._projects.grade.repository.security.UserRepository;
 import com._projects.grade.service.core.EmailService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
@@ -35,8 +37,11 @@ public class UserServiceImpl implements UserService {
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email already exists: " + user.getEmail());
         }
-        if (StringUtils.hasText(user.getUsername()) && userRepository.findByUsername(user.getUsername()).isPresent()) {
-            throw new IllegalArgumentException("Username already exists: " + user.getUsername());
+        if (StringUtils.hasText(user.getUsername())) {
+            if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+                // Message d'erreur générique
+                throw new IllegalArgumentException("Ce nom d'utilisateur est déjà utilisé.");
+            }
         }
 
         // --- User Creation ---
@@ -68,8 +73,8 @@ public class UserServiceImpl implements UserService {
             try {
                 emailService.sendEmail(savedUser.getEmail(), subject, body);
             } catch (Exception e) {
-                // Log the error but do not roll back the transaction
-                System.err.println("Could not send welcome email to " + savedUser.getEmail() + ": " + e.getMessage());
+                // Utilisation d'un logger professionnel
+                log.error("Could not send welcome email to {}: {}", savedUser.getEmail(), e.getMessage());
             }
         }
 
