@@ -117,8 +117,9 @@ public class GradeServiceImpl implements GradeService {
       String subject = actionText + " pour le cours : " + course.getName();
 
       String body = "Bonjour " + student.getFirstName() + ",\n\n" +
-                    (isUpdate ? "Votre note pour le cours '" + course.getName() + "' a été mise à jour.\nNouvelle note : " 
-                              : "Une nouvelle note de " + grade.getValue() + " a été enregistrée pour le cours '" + course.getName() + "'.\n\n") +
+                    (isUpdate ? "Votre note pour le cours '" + course.getName() + "' a été mise à jour.\n" +
+                              "Nouvelle note : " + grade.getValue() + "\n\n"
+                            : "Une nouvelle note de " + grade.getValue() + " a été enregistrée pour le cours '" + course.getName() + "'.\n\n") +
                     "Vous pouvez consulter vos notes à jour sur la plateforme.\n\n" +
                     "Cordialement,\n" +
                     "Le service de scolarité";
