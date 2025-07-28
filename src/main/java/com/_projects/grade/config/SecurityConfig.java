@@ -1,6 +1,5 @@
 package com._projects.grade.config;
 
-import com._projects.grade.model.security.Role;
 import com._projects.grade.service.security.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +40,6 @@ public class SecurityConfig {
     @Autowired
     private Environment env;
 
-    // Define constants for Swagger paths
     private static final String[] SWAGGER_WHITELIST = {
             "/v3/api-docs/**",
             "/swagger-ui/**",

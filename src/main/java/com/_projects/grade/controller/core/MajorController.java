@@ -73,6 +73,6 @@ public class MajorController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) throws Exception{
         majorService.deleteMajor(id);
-        return ResponseEntity.noContent().build(); // HTTP 204 No Content
+        return ResponseEntity.noContent().build();
     }
 }
