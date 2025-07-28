@@ -63,7 +63,7 @@ public class MyGlobalExceptionHandler {
                 LocalDateTime.now(),
                 HttpStatus.BAD_REQUEST.value(),
                 "Invalid request",
-                Map.of("error", e.getMessage()) // ou plus de détails si tu veux
+                Map.of("error", e.getMessage())
         );
 
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);

@@ -31,5 +31,5 @@ public class UniversityInfo {
     private String website;
 
     @Column(name = "logo_url")
-    private String logoUrl; // Chemin ou URL du logo
+    private String logoUrl;
 }

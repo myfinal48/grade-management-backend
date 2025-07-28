@@ -29,7 +29,6 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User createUser(RegisterRequest user) {
-        // --- Validation ---
         Objects.requireNonNull(user, "User request cannot be null");
         if (!StringUtils.hasText(user.getPassword())) {
             throw new IllegalArgumentException("Password cannot be empty for a new user");
@@ -39,12 +38,10 @@ public class UserServiceImpl implements UserService {
         }
         if (StringUtils.hasText(user.getUsername())) {
             if (userRepository.findByUsername(user.getUsername()).isPresent()) {
-                // Message d'erreur générique
                 throw new IllegalArgumentException("Ce nom d'utilisateur est déjà utilisé.");
             }
         }
 
-        // --- User Creation ---
         User newUser = new User();
         newUser.setUsername(user.getUsername());
         newUser.setEmail(user.getEmail());
@@ -53,13 +50,10 @@ public class UserServiceImpl implements UserService {
         newUser.setRegistrationNumber(user.getRegistrationNumber());
         newUser.setRole(user.getRole());
 
-        // Store raw password for email, then encode for persistence
         String rawPassword = user.getPassword();
         newUser.setPassword(passwordEncoder.encode(rawPassword));
 
         User savedUser = userRepository.save(newUser);
-
-        // --- Email Notification ---
         if (savedUser.getEmail() != null) {
             String subject = "Bienvenue ! Vos identifiants de connexion";
             String body = "Bonjour " + savedUser.getFirstName() + ",\n\n" +
@@ -73,7 +67,6 @@ public class UserServiceImpl implements UserService {
             try {
                 emailService.sendEmail(savedUser.getEmail(), subject, body);
             } catch (Exception e) {
-                // Utilisation d'un logger professionnel
                 log.error("Could not send welcome email to {}: {}", savedUser.getEmail(), e.getMessage());
             }
         }
@@ -90,7 +83,6 @@ public class UserServiceImpl implements UserService {
         User existingUser = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId)); // Throws exception if not found
 
-        // Update mutable fields (prevent changing email/username for now, handle password separately)
         existingUser.setFirstName(userUpdates.getFirstName());
         existingUser.setLastName(userUpdates.getLastName());
         existingUser.setRegistrationNumber(userUpdates.getRegistrationNumber());
@@ -107,7 +99,6 @@ public class UserServiceImpl implements UserService {
         if (!userRepository.existsById(userId)) {
             throw new EntityNotFoundException("User not found with ID: " + userId);
         }
-        // Consider adding checks (e.g., cannot delete the last admin)
         userRepository.deleteById(userId);
     }
 

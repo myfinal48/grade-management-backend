@@ -2,11 +2,9 @@ package com._projects.grade.service.core;
 
 import com._projects.grade.dto.core.TranscriptDTO;
 import com._projects.grade.dto.core.TranscriptGradeDTO;
-import com._projects.grade.model.core.Transcript;
 import com._projects.grade.model.core.Grade;
 import com._projects.grade.model.core.Semester;
 import com._projects.grade.model.security.User;
-import com._projects.grade.repository.core.TranscriptRepository;
 import com._projects.grade.repository.security.UserRepository;
 import com._projects.grade.repository.core.GradeRepository;
 import com._projects.grade.repository.core.SemesterRepository;
@@ -24,7 +22,6 @@ public class TranscriptServiceImpl implements TranscriptService {
   private final GradeRepository gradeRepository;
   private final SemesterRepository semesterRepository;
   private final AverageCalculator calculator;
-  private final TranscriptRepository transcriptRepository;
   private final EmailService emailService;
 
   @Override
@@ -90,8 +87,8 @@ public class TranscriptServiceImpl implements TranscriptService {
         generalAverage,
         generalMention,
         result,
-        0, // totalCreditsValid (à calculer si cumulatif)
-        0.0, // cumulativeAverage (à calculer si cumulatif)
+        0,
+        0.0,
         LocalDate.now(),
         "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-" + student.getRegistrationNumber()
     );
@@ -110,7 +107,6 @@ public class TranscriptServiceImpl implements TranscriptService {
 
         } catch (Exception e) {
             System.err.println("Failed to send transcript generation confirmation email for student " + student.getEmail() + ": " + e.getMessage());
-            // Log error but do not interrupt the main flow
         }
     }
     

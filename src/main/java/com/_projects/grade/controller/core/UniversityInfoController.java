@@ -11,16 +11,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
-import io.minio.errors.MinioException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("${api.prefix}/university-info")
@@ -37,7 +32,6 @@ public class UniversityInfoController {
     private String minioUrl;
     private static final String UPLOAD_DIR = "uploads/logos/";
 
-    // GET (All)
     @GetMapping
     @Operation(summary = "Récupérer toutes les infos universitaires")
     public ResponseEntity<List<UniversityInfo>> getAllUniversityInfos() {
@@ -55,8 +49,6 @@ public class UniversityInfoController {
         }
     }
 
-
-    // POST (Create)
     @PostMapping(consumes = {"multipart/form-data", "application/octet-stream"})
     @Operation(summary = "Créer de nouvelles infos universitaires")
     public ResponseEntity<?> createUniversityInfo(
@@ -89,7 +81,6 @@ public class UniversityInfoController {
         }
     }
 
-    // PUT (Update)
     @PutMapping(consumes = {"multipart/form-data", "application/octet-stream"})
     @Operation(summary = "Mettre à jour les infos universitaires")
     public ResponseEntity<?> updateUniversityInfo(
@@ -101,7 +92,6 @@ public class UniversityInfoController {
             @RequestPart(value = "logo", required = false) MultipartFile logoFile) {
 
         try {
-            // On récupère l'entité existante pour conserver l'ancien logo si besoin
             UniversityInfo existing = universityInfoService.getUniversityInfoById(id);
             UniversityInfo info = new UniversityInfo();
             info.setId(id);
@@ -114,7 +104,6 @@ public class UniversityInfoController {
                 String logoUrl = saveLogoFile(logoFile);
                 info.setLogoUrl(logoUrl);
             } else {
-                // On garde l'ancien logo si aucun nouveau n'est envoyé
                 info.setLogoUrl(existing.getLogoUrl());
             }
 
@@ -129,7 +118,6 @@ public class UniversityInfoController {
         }
     }
 
-    // DELETE
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer les infos universitaires")
     public ResponseEntity<Void> deleteUniversityInfo(@PathVariable Long id) {
@@ -139,14 +127,12 @@ public class UniversityInfoController {
                 : ResponseEntity.notFound().build();
     }
 
-    // Méthode utilitaire pour sauvegarder les fichiers
     private String saveLogoFile(MultipartFile file) throws IOException {
         try {
             String originalFilename = file.getOriginalFilename();
             String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
             String newFilename = java.util.UUID.randomUUID() + fileExtension;
 
-            // Upload dans MinIO
             minioClient.putObject(
                 PutObjectArgs.builder()
                     .bucket(minioBucket)
@@ -155,7 +141,6 @@ public class UniversityInfoController {
                     .contentType(file.getContentType())
                     .build()
             );
-            // Retourne l'URL d'accès au logo (à adapter selon la config MinIO/public)
             return minioUrl.replaceAll("/$","") + "/" + minioBucket + "/logos/" + newFilename;
         } catch (Exception e) {
             throw new IOException("Erreur lors de l'upload MinIO: " + e.getMessage(), e);

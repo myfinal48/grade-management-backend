@@ -13,7 +13,6 @@ import com._projects.grade.model.security.User;
 import com._projects.grade.repository.core.CourseRepository;
 import com._projects.grade.repository.core.GradeRepository;
 import com._projects.grade.repository.security.UserRepository;
-import com._projects.grade.service.core.EmailService;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +43,6 @@ public class GradeServiceImpl implements GradeService {
       newGrade.setUpdatedAt(LocalDateTime.now());
       Grade savedGrade = gradeRepository.save(newGrade);
 
-      // Call the refactored notification method
       sendGradeNotificationEmail(student, course, savedGrade, false);
 
       return savedGrade;
@@ -80,7 +78,6 @@ public class GradeServiceImpl implements GradeService {
     existingGrade.setUpdatedAt(LocalDateTime.now());
     Grade updatedGrade = gradeRepository.save(existingGrade);
 
-    // Call the refactored notification method
     sendGradeNotificationEmail(student, course, updatedGrade, true);
     
     return updatedGrade;
@@ -110,7 +107,7 @@ public class GradeServiceImpl implements GradeService {
    */
   private void sendGradeNotificationEmail(User student, Course course, Grade grade, boolean isUpdate) {
       if (student.getEmail() == null) {
-          return; // Do not proceed if the student has no email
+          return;
       }
 
       String actionText = isUpdate ? "Mise à jour de votre note" : "Nouvelle note enregistrée";

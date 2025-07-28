@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import com._projects.grade.model.core.EmailHistory;
-import com._projects.grade.service.core.EmailHistoryService;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 
