@@ -31,7 +31,7 @@ public class UserDashboardController {
                     "Accessible only to authenticated users with USER role."
     )
     @GetMapping
-    public ResponseEntity<?> getUserDashboardData() {
+    public ResponseEntity<Void> getUserDashboardData() {
         return ResponseEntity.ok().build();
     }
 }

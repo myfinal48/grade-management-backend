@@ -3,11 +3,12 @@ package com._projects.grade.controller.core;
 import com._projects.grade.service.core.ExcelExportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
+
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
@@ -24,53 +25,49 @@ import org.springframework.web.bind.annotation.RestController;
 import java.io.IOException;
 import java.util.List;
 
+/**
+ * Controller for exporting grade reports and other data to Excel format.
+ * Provides endpoints for generating Excel files with academic records.
+ */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("${api.prefix}/export")
-@Tag(name = "export-controller", description = "API pour l'exportation des relevés de notes en format Excel")
+@Tag(name = "export-controller", description = "APIs for exporting grade reports and academic data to Excel format")
+@SecurityRequirement(name = "bearerAuth")
 public class ExcelExportController {
 
     private final ExcelExportService excelExportUtil;
 
     @Operation(
-            summary = "Exporter des relevés de notes",
-            description = "Génère un fichier Excel contenant les relevés de notes filtrés par étudiants, semestres et année universitaire",
+            summary = "Export grade reports to Excel",
+            description = "Generates an Excel file containing grade reports filtered by students, semesters, and academic year. " +
+                    "Accessible to users with ADMIN or TEACHER role.",
             parameters = {
                     @Parameter(
                             name = "studentIds",
-                            description = "Liste des IDs étudiants",
+                            description = "List of student IDs to include in the export",
                             required = true,
-                            array = @ArraySchema(schema = @Schema(type = "integer", example = "1"))
+                            example = "1,2,3"
                     ),
                     @Parameter(
                             name = "semesterIds",
-                            description = "Liste des IDs semestres",
+                            description = "List of semester IDs to include in the export",
                             required = true,
-                            array = @ArraySchema(schema = @Schema(type = "integer", example = "1"))
+                            example = "1,2"
                     ),
                     @Parameter(
                             name = "universityYear",
-                            description = "Année universitaire (optionnelle)",
-                            example = "2023-2024")
+                            description = "Academic year filter (optional) - format: YYYY-YYYY",
+                            example = "2023-2024"
+                    )
             }
     )
-    @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Fichier Excel généré avec succès",
-                    content = @Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            schema = @Schema(type = "string", format = "binary"))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Requête invalide - paramètres manquants ou incorrects"
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Erreur interne du serveur"
-            )
-    })
-    @PreAuthorize("hasRole('ADMIN') ?? hasRole('TEACHER')")
+    @ApiResponse(responseCode = "200", description = "Excel file generated successfully", content = @Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", schema = @Schema(type = "string", format = "binary")))
+    @ApiResponse(responseCode = "400", description = "Invalid request - missing or incorrect parameters")
+    @ApiResponse(responseCode = "401", description = "Unauthorized - authentication required")
+    @ApiResponse(responseCode = "403", description = "Forbidden - insufficient permissions")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     @GetMapping("/transcripts")
     public ResponseEntity<Resource> exportTranscripts(
             @RequestParam("studentIds") List<Long> studentIds,
@@ -91,7 +88,7 @@ public class ExcelExportController {
 
         } catch (IOException e) {
             return ResponseEntity.internalServerError()
-                    .body(new ByteArrayResource("Erreur lors de la génération du fichier Excel".getBytes()));
+                    .body(new ByteArrayResource("Error generating Excel file".getBytes()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
                     .body(new ByteArrayResource(e.getMessage().getBytes()));

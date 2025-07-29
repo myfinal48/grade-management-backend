@@ -31,7 +31,7 @@ public class AdminDashboardController {
                     "Accessible only to users with ADMIN role."
     )
     @GetMapping
-    public ResponseEntity<?> getDashboardStats() {
+    public ResponseEntity<Void> getDashboardStats() {
         return ResponseEntity.ok().build();
     }
 }
