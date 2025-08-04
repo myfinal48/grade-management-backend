@@ -13,6 +13,4 @@ public class UniversityInfoDto {
     private String address;
     private String phone;
     private String website;
-
-    // logoUrl est géré uniquement côté serveur, pas nécessaire ici
 }

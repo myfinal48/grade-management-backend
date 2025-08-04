@@ -29,7 +29,6 @@ public class AuthService {
      * @throws IllegalArgumentException if username or email already exists.
      */
     public AuthResponse register(RegisterRequest request) {
-        // Check if username or email already exists
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
             throw new IllegalArgumentException("Username already exists");
         }
@@ -47,9 +46,8 @@ public class AuthService {
                 .role(request.getRole())
                 .build();
 
-        userRepository.save(user); // Save the new user
+        userRepository.save(user);
 
-        // Generate JWT token for the new user
         var jwtToken = jwtService.generateToken(user);
         return AuthResponse.builder()
                 .token(jwtToken)
@@ -64,24 +62,20 @@ public class AuthService {
      * @throws AuthenticationException if authentication fails.
      */
     public AuthResponse login(LoginRequest request) {
-        // Authenticate the user using Spring Security's AuthenticationManager
-        // This will use our UserDetailsServiceImpl and PasswordEncoder
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        request.getEmail(), // Use email from LoginRequest
+                        request.getEmail(),
                         request.getPassword()
                 )
         );
 
-        // If authentication is successful, find the user by email
-        var user = userRepository.findByEmail(request.getEmail()) // Find by email
-                .orElseThrow(() -> new IllegalStateException("User not found after successful authentication")); // Should not happen
+        var user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalStateException("User not found after successful authentication"));
 
-        // Generate JWT token
         var jwtToken = jwtService.generateToken(user);
         return AuthResponse.builder()
                 .token(jwtToken)
-                .user(user) // Add the user object to the response
+                .user(user)
                 .build();
     }
 }

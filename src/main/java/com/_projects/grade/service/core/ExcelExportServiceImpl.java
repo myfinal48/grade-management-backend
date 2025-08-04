@@ -27,7 +27,6 @@ public class ExcelExportServiceImpl implements ExcelExportService {
             List<Long> semesterIds,
             String universityYear) throws IOException {
 
-        // Récupération des transcripts via le service
         List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(
                 studentIds, semesterIds, universityYear
         );
@@ -38,10 +37,8 @@ public class ExcelExportServiceImpl implements ExcelExportService {
             if (transcripts.isEmpty()) {
                 createEmptySheet(workbook);
             } else if (transcripts.size() == 1) {
-                // Cas d'un seul transcript: une seule feuille avec nom complet
                 createSingleTranscriptSheet(workbook, transcripts.get(0));
             } else {
-                // Cas multiple: une feuille par transcript
                 createMultiTranscriptSheets(workbook, transcripts);
             }
 

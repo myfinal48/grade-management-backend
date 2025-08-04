@@ -7,14 +7,12 @@ import java.util.List;
 
 @Component
 public class AverageCalculator {
-
-    // Calcul de la moyenne générale pondérée par les crédits
     public double calculateWeightedAverage(List<TranscriptGradeDTO> grades) {
         double totalPoints = 0;
         int totalCredits = 0;
 
         for (TranscriptGradeDTO grade : grades) {
-            totalPoints += grade.getValue() * grade.getCredit(); // Crédit = coefficient
+            totalPoints += grade.getValue() * grade.getCredit();
             totalCredits += grade.getCredit();
         }
 

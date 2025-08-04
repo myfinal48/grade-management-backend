@@ -38,8 +38,4 @@ public class Transcript {
 
     @OneToMany
     private List<Grade> grades;
-
-    // À compléter après intégration
-    // @OneToMany(mappedBy = "transcript")
-    // private List<Grade> grade;
 }

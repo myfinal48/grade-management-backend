@@ -5,54 +5,137 @@ import com._projects.grade.dto.auth.UpdateUserRequestData;
 import com._projects.grade.model.security.Role;
 import com._projects.grade.model.security.User;
 import com._projects.grade.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controller for managing users with administrative privileges.
+ * Provides CRUD operations for user management, accessible only to users with ADMIN role.
+ */
 @RestController
 @RequestMapping("${api.prefix}/admin/users")
 @RequiredArgsConstructor
-//@PreAuthorize("hasRole('ADMIN')") // Ensure only ADMIN can access these endpoints
+@Tag(name = "admin-controller", description = "APIs for managing user accounts with administrative privileges")
+@SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasRole('ADMIN')")
+@Slf4j
 public class AdminUserController {
 
-    private final UserService userService; // Inject the user service
+    private final UserService userService;
 
-    // GET /api/v1/admin/users - List users (optionally filtered by role)
+    @Operation(
+        summary = "Get all users",
+        description = "Retrieves a list of all users in the system. Can be filtered by role. " +
+                    "Accessible only to users with ADMIN role.",
+        parameters = {
+            @Parameter(
+                name = "role",
+                description = "Filter users by role (optional)",
+                example = "STUDENT",
+                required = false
+            )
+        }
+    )
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved list of users")
+    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN role")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers(@RequestParam(required = false) Role role) throws Exception{
+    public ResponseEntity<List<User>> getAllUsers(
+            @RequestParam(required = false) Role role
+    ) {
         List<User> users = (role == null) ? userService.getAllUsers() : userService.getUsersByRole(role);
         return ResponseEntity.ok(users);
     }
 
-    // GET /api/v1/admin/users/{id} - Get a single user by ID
+    @Operation(
+        summary = "Get user by ID",
+        description = "Retrieves detailed information about a specific user by their ID. " +
+                    "Accessible only to users with ADMIN role."
+    )
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved user")
+    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN role")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) throws Exception{
-        User user = userService.getUserById(id); // Assumes service throws exception if not found
+    public ResponseEntity<User> getUserById(
+            @Parameter(description = "ID of the user to be retrieved", required = true, example = "1")
+            @PathVariable Long id
+    ) {
+        User user = userService.getUserById(id);
         return ResponseEntity.ok(user);
     }
 
-    // POST /api/v1/admin/users - Create a new user (TEMPORARY DIAGNOSTIC VERSION)
+    @Operation(
+        summary = "Create a new user",
+        description = "Creates a new user account with the provided details. " +
+                    "Accessible only to users with ADMIN role."
+    )
+    @ApiResponse(responseCode = "201", description = "User created successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid input or email already exists")
+    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN role")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody RegisterRequest user)throws Exception { // Temporarily remove RequestBody
-        System.out.println(">>> DIAGNOSTIC: createUser endpoint reached by authenticated user."); // Add log
-         User createdUser = userService.createUser(user); // Temporarily comment out service call
-         return new ResponseEntity<>(createdUser, HttpStatus.CREATED); // Temporarily comment out original return
+    public ResponseEntity<User> createUser(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                description = "User details for the new account",
+                required = true
+            )
+            @RequestBody RegisterRequest user
+    ) {
+        log.info(">>> DIAGNOSTIC: createUser endpoint reached by authenticated user.");
+         User createdUser = userService.createUser(user);
+         return new ResponseEntity<>(createdUser, HttpStatus.CREATED);
     }
 
-    // PUT /api/v1/admin/users/{id} - Update an existing user
+    @Operation(
+        summary = "Update an existing user",
+        description = "Updates the details of an existing user. Only accessible to users with ADMIN role."
+    )
+    @ApiResponse(responseCode = "200", description = "User updated successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid input")
+    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN role")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequestData user) throws Exception{
+    public ResponseEntity<User> updateUser(
+            @Parameter(description = "ID of the user to be updated", required = true, example = "1")
+            @PathVariable Long id,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                description = "Updated user details",
+                required = true
+            )
+            @RequestBody UpdateUserRequestData user
+    ) {
         User updatedUser = userService.updateUser(id, user);
         return ResponseEntity.ok(updatedUser);
     }
 
-    // DELETE /api/v1/admin/users/{id} - Delete a user
+    @Operation(
+        summary = "Delete a user",
+        description = "Deletes a user account by ID. This action is irreversible. " +
+                    "Accessible only to users with ADMIN role."
+    )
+    @ApiResponse(responseCode = "204", description = "User deleted successfully")
+    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN role")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) throws Exception{
+    public ResponseEntity<Void> deleteUser(
+            @Parameter(description = "ID of the user to be deleted", required = true, example = "1")
+            @PathVariable Long id
+    ) {
         userService.deleteUser(id);
-        return ResponseEntity.noContent().build(); // Standard response for successful delete
+        return ResponseEntity.noContent().build();
     }
 }

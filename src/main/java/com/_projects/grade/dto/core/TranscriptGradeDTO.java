@@ -12,5 +12,5 @@ public class TranscriptGradeDTO {
     private String majorName;
     private Double value;
     private Integer credit;
-    private String mention; // Mention par matière
+    private String mention;
 } 

@@ -67,12 +67,11 @@ public class JwtService {
     }
 
     private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
-        // Cast UserDetails to our User type to access email
-        String email = (userDetails instanceof User) ? ((User) userDetails).getEmail() : userDetails.getUsername();
+        String email = (userDetails instanceof User user) ? user.getEmail() : userDetails.getUsername();
 
         return Jwts.builder()
                 .claims(extraClaims)
-                .subject(email) // Use email as subject
+                .subject(email)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSigningKey(), Jwts.SIG.HS256) // Use the signing key
@@ -109,7 +108,7 @@ public class JwtService {
      */
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .verifyWith(getSigningKey()) // Verify using the signing key
+                .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
