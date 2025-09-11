@@ -11,7 +11,6 @@ public interface ExcelExportService {
      * @param semesterIds
      * @param universityYear
      * @return Tableau d'octets représentant le fichier Excel
-     * @throws IOException En cas d'erreur d'écriture du fichier
      */
-    byte[] generateTranscriptsExcel(List<Long> studentIds, List<Long> semesterIds, String universityYear) throws IOException;
+    byte[] generateTranscriptsExcel(List<Long> studentIds, List<Long> semesterIds, String universityYear);
 }

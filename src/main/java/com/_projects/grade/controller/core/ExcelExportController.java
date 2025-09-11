@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -36,7 +35,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class ExcelExportController {
 
-    private final ExcelExportService excelExportUtil;
+    private final ExcelExportService excelExportService;
 
     @Operation(
             summary = "Export grade reports to Excel",
@@ -67,31 +66,22 @@ public class ExcelExportController {
     @ApiResponse(responseCode = "401", description = "Unauthorized - authentication required")
     @ApiResponse(responseCode = "403", description = "Forbidden - insufficient permissions")
     @ApiResponse(responseCode = "500", description = "Internal server error")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     @GetMapping("/transcripts")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_TEACHER')")
     public ResponseEntity<Resource> exportTranscripts(
             @RequestParam("studentIds") List<Long> studentIds,
             @RequestParam("semesterIds") List<Long> semesterIds,
             @RequestParam(value = "universityYear", required = false) String universityYear
     ) {
-        try {
-            byte[] excelData = excelExportUtil.generateTranscriptsExcel(studentIds, semesterIds, universityYear);
-            ByteArrayResource resource = new ByteArrayResource(excelData);
+        byte[] excelData = excelExportService.generateTranscriptsExcel(studentIds, semesterIds, universityYear);
+        ByteArrayResource resource = new ByteArrayResource(excelData);
 
-            String fileName = "releves_notes_" + System.currentTimeMillis() + ".xlsx";
+        String fileName = "releves_notes_" + System.currentTimeMillis() + ".xlsx";
 
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .contentLength(excelData.length)
-                    .body(resource);
-
-        } catch (IOException e) {
-            return ResponseEntity.internalServerError()
-                    .body(new ByteArrayResource("Error generating Excel file".getBytes()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(new ByteArrayResource(e.getMessage().getBytes()));
-        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(excelData.length)
+                .body(resource);
     }
 }
