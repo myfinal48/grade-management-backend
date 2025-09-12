@@ -73,49 +73,125 @@ public class PdfGeneratorService {
             headerTable.setWidthPercentage(100);
             headerTable.setWidths(new float[]{1, 4});
 
-            // Gestion du logo dynamique
-            if (universityInfo != null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
+            // Gestion du logo dynamique avec logging détaillé
+            System.out.println("=== DEBUG LOGO ===");
+            System.out.println("UniversityInfo: " + (universityInfo != null ? "present" : "null"));
+            if (universityInfo != null) {
+                System.out.println("LogoUrl: '" + universityInfo.getLogoUrl() + "'");
+                System.out.println("FullUrl: '" + universityInfo.getFullUrl() + "'");
+                System.out.println("MinioBucket: '" + minioBucket + "'");
+            }
+
+            if (universityInfo != null && (
+                    (universityInfo.getFullUrl() != null && !universityInfo.getFullUrl().isEmpty()) ||
+                    (universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty())
+            )) {
+                java.io.InputStream logoStream = null;
+                String usedPath = "none";
                 try {
-                    java.io.InputStream logoStream;
-                    String logoUrl = universityInfo.getLogoUrl();
-                    // Si c'est une URL MinIO locale, on génère une URL signée
-                    if (logoUrl.startsWith("http://localhost:9000") || logoUrl.startsWith("https://localhost:9001")) {
-                        String objectName = logoUrl.substring(logoUrl.indexOf(minioBucket) + minioBucket.length() + 1);
-                        String presignedUrl = minioClient.getPresignedObjectUrl(
-                            GetPresignedObjectUrlArgs.builder()
-                                .method(Method.GET)
-                                .bucket(minioBucket)
-                                .object(objectName)
-                                .expiry(60 * 10) // 10 minutes
-                                .build()
-                        );
-                        logoStream = new URL(presignedUrl).openStream();
-                    } else if (logoUrl.startsWith("http")) {
-                        // Récupère le logo depuis une URL (autre que MinIO local)
-                        logoStream = new URL(logoUrl).openStream();
-                    } else {
-                        // Récupère le logo depuis le disque local (pour compatibilité)
-                        java.nio.file.Path logoPath = java.nio.file.Paths.get(logoUrl);
-                        if (!java.nio.file.Files.exists(logoPath)) {
-                            headerTable.addCell("");
+                    // 0) Préférer l'URL présignée fournie par UniversityInfoService (fullUrl) si présente
+                    if (universityInfo.getFullUrl() != null && !universityInfo.getFullUrl().isEmpty()) {
+                        try {
+                            System.out.println("Trying fullUrl: " + universityInfo.getFullUrl());
+                            logoStream = new URL(universityInfo.getFullUrl()).openStream();
+                            usedPath = "fullUrl";
+                            System.out.println("SUCCESS: fullUrl opened");
+                        } catch (Exception e) {
+                            System.out.println("FAILED fullUrl: " + e.getMessage());
                             logoStream = null;
-                        } else {
-                            logoStream = java.nio.file.Files.newInputStream(logoPath);
                         }
                     }
+
+                    // 1) Sinon, utiliser logoUrl en mode robuste
+                    if (logoStream == null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
+                        String logoUrl = universityInfo.getLogoUrl().trim();
+                        System.out.println("Trying logoUrl: '" + logoUrl + "'");
+
+                        boolean isHttp = logoUrl.startsWith("http://") || logoUrl.startsWith("https://");
+                        if (isHttp) {
+                            try {
+                                System.out.println("Opening as HTTP URL");
+                                logoStream = new URL(logoUrl).openStream();
+                                usedPath = "http_direct";
+                                System.out.println("SUCCESS: HTTP URL opened");
+                            } catch (Exception e) {
+                                System.out.println("FAILED HTTP: " + e.getMessage());
+                            }
+                        } else {
+                            // Traiter comme object key MinIO
+                            String objectName = logoUrl;
+                            if (objectName.startsWith(minioBucket + "/")) {
+                                objectName = objectName.substring(minioBucket.length() + 1);
+                            }
+                            objectName = objectName.replaceFirst("^/+", "");
+                            System.out.println("Treating as MinIO object: '" + objectName + "'");
+
+                            try {
+                                String presignedUrl = minioClient.getPresignedObjectUrl(
+                                    GetPresignedObjectUrlArgs.builder()
+                                        .method(Method.GET)
+                                        .bucket(minioBucket)
+                                        .object(objectName)
+                                        .expiry(60 * 10)
+                                        .build()
+                                );
+                                System.out.println("Generated presigned URL: " + presignedUrl);
+                                logoStream = new URL(presignedUrl).openStream();
+                                usedPath = "minio_presigned";
+                                System.out.println("SUCCESS: MinIO presigned opened");
+                            } catch (Exception minioEx) {
+                                System.out.println("FAILED MinIO: " + minioEx.getMessage());
+                                // Fallback: chemin local
+                                try {
+                                    java.nio.file.Path logoPath = java.nio.file.Paths.get(logoUrl);
+                                    System.out.println("Trying local path: " + logoPath);
+                                    if (java.nio.file.Files.exists(logoPath)) {
+                                        logoStream = java.nio.file.Files.newInputStream(logoPath);
+                                        usedPath = "local_file";
+                                        System.out.println("SUCCESS: Local file opened");
+                                    } else {
+                                        System.out.println("FAILED: Local file does not exist");
+                                    }
+                                } catch (Exception localEx) {
+                                    System.out.println("FAILED local: " + localEx.getMessage());
+                                }
+                            }
+                        }
+                    }
+
                     if (logoStream != null) {
-                        Image logo = Image.getInstance(org.apache.commons.compress.utils.IOUtils.toByteArray(logoStream));
-                        logo.scaleToFit(55, 55);
-                        PdfPCell logoCell = new PdfPCell(logo, true);
-                        logoCell.setBorder(Rectangle.NO_BORDER);
-                        headerTable.addCell(logoCell);
+                        try {
+                            System.out.println("Creating Image from stream (path: " + usedPath + ")");
+                            byte[] imageBytes = org.apache.commons.compress.utils.IOUtils.toByteArray(logoStream);
+                            System.out.println("Image bytes length: " + imageBytes.length);
+
+                            Image logo = Image.getInstance(imageBytes);
+                            logo.scaleToFit(55, 55);
+                            PdfPCell logoCell = new PdfPCell(logo, true);
+                            logoCell.setBorder(Rectangle.NO_BORDER);
+                            headerTable.addCell(logoCell);
+                            System.out.println("SUCCESS: Logo added to PDF");
+                        } catch (Exception imageEx) {
+                            System.out.println("FAILED creating Image: " + imageEx.getMessage());
+                            imageEx.printStackTrace();
+                            headerTable.addCell("");
+                        } finally {
+                            try { logoStream.close(); } catch (Exception ignore) { }
+                        }
+                    } else {
+                        System.out.println("No logo stream available - adding empty cell");
+                        headerTable.addCell("");
                     }
                 } catch (Exception e) {
+                    System.out.println("OUTER EXCEPTION: " + e.getMessage());
+                    e.printStackTrace();
                     headerTable.addCell("");
                 }
             } else {
+                System.out.println("No logo info available - adding empty cell");
                 headerTable.addCell("");
             }
+            System.out.println("=== END DEBUG LOGO ===");
 
             Font universityFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
             Paragraph universityInfoParagraph = new Paragraph();

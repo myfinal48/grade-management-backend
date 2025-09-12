@@ -31,7 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Tag(name = "staff-controller", description = "APIs for retrieving staff information")
 @SecurityRequirement(name = "bearerAuth")
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'STUDENT', 'TEACHER')")
 public class StaffController {
 
     private final UserService userService;
@@ -39,7 +39,7 @@ public class StaffController {
     @Operation(
         summary = "Get all staff members",
         description = "Retrieves a list of all staff members in the system. " +
-                    "Accessible to users with ADMIN or USER roles.",
+                    "Accessible to users with ADMIN, STUDENT or TEACHER roles.",
         responses = {
             @ApiResponse(
                 responseCode = "200",
@@ -51,7 +51,7 @@ public class StaffController {
             ),
             @ApiResponse(
                 responseCode = "403",
-                description = "Access denied. Requires ADMIN or USER role"
+                description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"
             ),
             @ApiResponse(
                 responseCode = "500",
@@ -60,7 +60,7 @@ public class StaffController {
         }
     )
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT', 'TEACHER')")
     public ResponseEntity<List<User>> getAllStaff() {
         List<User> staff = userService.getAllUsers();
         return ResponseEntity.ok(staff);
@@ -69,7 +69,7 @@ public class StaffController {
     @Operation(
         summary = "Get staff by role",
         description = "Retrieves a list of staff members filtered by their role. " +
-                    "Accessible to users with ADMIN or USER roles.",
+                    "Accessible to users with ADMIN, STUDENT or TEACHER roles.",
         parameters = {
             @Parameter(
                 name = "role",
@@ -93,7 +93,7 @@ public class StaffController {
             ),
             @ApiResponse(
                 responseCode = "403",
-                description = "Access denied. Requires ADMIN or USER role"
+                description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"
             ),
             @ApiResponse(
                 responseCode = "500",
@@ -102,7 +102,7 @@ public class StaffController {
         }
     )
     @GetMapping("/{role}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT', 'TEACHER')")
     public ResponseEntity<List<User>> getStaffByRole(
             @Parameter(description = "Role to filter staff members by", required = true, example = "TEACHER")
             @PathVariable Role role
