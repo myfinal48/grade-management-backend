@@ -3,9 +3,12 @@ package com._projects.grade.service.core;
 import com._projects.grade.model.core.UniversityInfo;
 import com._projects.grade.repository.core.UniversityInfoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -13,22 +16,77 @@ import java.util.List;
 public class UniversityInfoServiceImpl implements UniversityInfoService {
 
     private final UniversityInfoRepository universityInfoRepository;
+    private final MinioService minioService;
+    
+    @Value("${minio.bucket-name}")
+    private String universityLogosBucket;
 
     @Override
     public UniversityInfo getUniversityInfo() {
-        return universityInfoRepository.findFirstByOrderByIdAsc()
+        UniversityInfo university = universityInfoRepository.findFirstByOrderByIdAsc()
                 .orElse(null);
+        return university != null ? enrichWithPresignedUrl(university) : null;
     }
 
     @Override
     public List<UniversityInfo> getAllUniversityInfos() {
-        return universityInfoRepository.findAll();
+        List<UniversityInfo> universities = universityInfoRepository.findAll();
+        return universities.stream()
+                .map(this::enrichWithPresignedUrl)
+                .toList();
     }
 
     @Override
     public UniversityInfo getUniversityInfoById(Long id) {
-        return universityInfoRepository.findById(id)
+        UniversityInfo university = universityInfoRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Information universitaire introuvable avec l'ID: " + id));
+        return enrichWithPresignedUrl(university);
+    }
+    
+    private UniversityInfo enrichWithPresignedUrl(UniversityInfo university) {
+        if (university.getLogoUrl() != null && !university.getLogoUrl().isEmpty()) {
+            try {
+                String objectName = university.getLogoUrl();
+                if (objectName.startsWith("http")) {
+                    int idx = objectName.indexOf("/logos/");
+                    if (idx != -1) {
+                        objectName = objectName.substring(idx + 1);
+                    } else {
+                        return university;
+                    }
+                }
+
+                String presignedUrl = minioService.generatePresignedDownloadUrl(
+                    universityLogosBucket,
+                    objectName,
+                    Duration.ofMinutes(15)
+                );
+                university.setFullUrl(presignedUrl);
+                university.setUrlExpiresAt(LocalDateTime.now().plusMinutes(15));
+            } catch (Exception e) {
+                university.setFullUrl(null);
+                university.setUrlExpiresAt(null);
+            }
+        }
+        return university;
+    }
+
+    @Override
+    public com._projects.grade.dto.core.PresignedUrlResponse generateLogoUploadUrl(String originalFilename) {
+        String extension = "";
+        if (originalFilename != null) {
+            int dot = originalFilename.lastIndexOf('.');
+            if (dot != -1) {
+                extension = originalFilename.substring(dot);
+            }
+        }
+        String objectName = "logos/" + java.util.UUID.randomUUID() + extension;
+        String url = minioService.generatePresignedUploadUrl(
+            universityLogosBucket,
+            objectName,
+            Duration.ofMinutes(15)
+        );
+        return new com._projects.grade.dto.core.PresignedUrlResponse(url, objectName);
     }
 
     @Override

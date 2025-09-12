@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+import java.time.LocalDateTime;
 
 /**
  * Entité représentant les informations de l'université.
@@ -32,4 +33,10 @@ public class UniversityInfo {
 
     @Column(name = "logo_url")
     private String logoUrl;
+
+    @Transient
+    private String fullUrl;
+
+    @Transient
+    private LocalDateTime urlExpiresAt;
 }

@@ -15,4 +15,5 @@ public class CourseRequestData {
   private String name;
   private String description;
   private Integer credit;
+  private Long teacherId;
 }

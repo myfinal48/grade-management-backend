@@ -21,6 +21,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com._projects.grade.dto.core.PresignedUrlResponse;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -44,6 +46,23 @@ public class UniversityInfoController {
     @PreAuthorize("permitAll()")
     public ResponseEntity<List<UniversityInfo>> getAllUniversityInfos() {
         return ResponseEntity.ok(universityInfoService.getAllUniversityInfos());
+    }
+
+    @PostMapping("/logo/presigned-url")
+    @Operation(
+        summary = "Generate a presigned upload URL for a university logo",
+        description = "Returns a presigned URL (valid 15 minutes) and object name to upload a logo directly to MinIO. Restricted to ADMIN users.",
+        responses = {
+            @ApiResponse(responseCode = "200", description = "Presigned URL generated successfully", content = @Content(schema = @Schema(implementation = PresignedUrlResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Forbidden")
+        }
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PresignedUrlResponse> generateLogoUploadUrl(
+        @Parameter(description = "Original file name (to preserve extension)") @RequestParam("filename") String filename
+    ) {
+        PresignedUrlResponse resp = universityInfoService.generateLogoUploadUrl(filename);
+        return ResponseEntity.ok(resp);
     }
 
     @GetMapping("/{id}")
@@ -75,7 +94,8 @@ public class UniversityInfoController {
             @Parameter(description = "Address of the university") @RequestPart("address") String address,
             @Parameter(description = "Contact phone number") @RequestPart("phone") String phone,
             @Parameter(description = "Official website URL") @RequestPart("website") String website,
-            @Parameter(description = "Logo file of the university") @RequestPart(value = "logo", required = false) MultipartFile logoFile) {
+            @Parameter(description = "Logo file of the university") @RequestPart(value = "logo", required = false) MultipartFile logoFile,
+            @Parameter(description = "Object key of the uploaded logo in MinIO (from presigned upload)") @RequestParam(value = "logoObjectName", required = false) String logoObjectName) {
 
         try {
             UniversityInfo info = new UniversityInfo();
@@ -84,7 +104,9 @@ public class UniversityInfoController {
             info.setPhone(phone);
             info.setWebsite(website);
 
-            if (logoFile != null && !logoFile.isEmpty()) {
+            if (logoObjectName != null && !logoObjectName.isBlank()) {
+                info.setLogoUrl(logoObjectName);
+            } else if (logoFile != null && !logoFile.isEmpty()) {
                 String logoUrl = saveLogoFile(logoFile);
                 info.setLogoUrl(logoUrl);
             }
@@ -119,7 +141,8 @@ public class UniversityInfoController {
             @Parameter(description = "New address of the university") @RequestParam("address") String address,
             @Parameter(description = "New contact phone number") @RequestParam("phone") String phone,
             @Parameter(description = "New official website URL") @RequestParam("website") String website,
-            @Parameter(description = "New logo file of the university") @RequestPart(value = "logo", required = false) MultipartFile logoFile) {
+            @Parameter(description = "New logo file of the university") @RequestPart(value = "logo", required = false) MultipartFile logoFile,
+            @Parameter(description = "Object key of the uploaded logo in MinIO (from presigned upload)") @RequestParam(value = "logoObjectName", required = false) String logoObjectName) {
 
         try {
             UniversityInfo existing = universityInfoService.getUniversityInfoById(id);
@@ -130,7 +153,9 @@ public class UniversityInfoController {
             info.setPhone(phone);
             info.setWebsite(website);
 
-            if (logoFile != null && !logoFile.isEmpty()) {
+            if (logoObjectName != null && !logoObjectName.isBlank()) {
+                info.setLogoUrl(logoObjectName);
+            } else if (logoFile != null && !logoFile.isEmpty()) {
                 String logoUrl = saveLogoFile(logoFile);
                 info.setLogoUrl(logoUrl);
             } else {

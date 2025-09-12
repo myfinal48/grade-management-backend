@@ -50,12 +50,29 @@ public class CourseServiceImpl implements CourseService {
   @Override
   public Course updateCourse(Long id, CourseRequestData data) {
     Course course = getCourseById(id);
+    
+    // Update semester if provided
+    Semester semester = semesterRepository.findById(data.getSemesterId())
+        .orElseThrow(() -> new EntityNotFoundException("Semester not found with id: " + data.getSemesterId()));
+    course.setSemester(semester);
+    
     course.setCode(data.getCode());
     course.setName(data.getName());
     course.setDescription(data.getDescription());
     course.setCredit(data.getCredit());
+    
+    if (data.getTeacherId() != null) {
+      User teacher = userRepository.findById(data.getTeacherId())
+          .orElseThrow(() -> new EntityNotFoundException("Teacher not found with id: " + data.getTeacherId()));
+      if (teacher.getRole() != Role.TEACHER) {
+        throw new IllegalArgumentException("User is not a teacher");
+      }
+      course.setTeacher(teacher);
+    } else {
+      course.setTeacher(null);
+    }
+    
     return courseRepository.save(course);
-
   }
 
   @Override
