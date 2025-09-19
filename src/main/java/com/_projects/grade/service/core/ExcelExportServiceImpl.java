@@ -3,16 +3,11 @@ package com._projects.grade.service.core;
 import com._projects.grade.dto.core.TranscriptDTO;
 import com._projects.grade.dto.core.TranscriptGradeDTO;
 import com._projects.grade.exceptions.ExcelExportException;
-import com._projects.grade.model.core.Grade;
-import com._projects.grade.model.core.Transcript;
 import com._projects.grade.model.core.Semester;
 import com._projects.grade.model.security.User;
 import com._projects.grade.model.security.Role;
-import com._projects.grade.repository.core.TranscriptRepository;
 import com._projects.grade.repository.core.SemesterRepository;
 import com._projects.grade.repository.security.UserRepository;
-import com._projects.grade.service.core.ExcelExportService;
-import com._projects.grade.service.core.TranscriptService;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -28,7 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ExcelExportServiceImpl implements ExcelExportService {
 
-    private static final String[] HEADERS = {"Code UE", "Matière", "Note", "Crédits"};
+    private static final String[] HEADERS = { "Code UE", "Matière", "Note", "Crédits" };
 
     private final TranscriptService transcriptService;
     private final UserRepository userRepository;
@@ -72,11 +67,10 @@ public class ExcelExportServiceImpl implements ExcelExportService {
 
         // Récupération des transcripts via le service
         List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(
-                studentIds, semesterIds, universityYear
-        );
+                studentIds, semesterIds, universityYear);
 
         try (Workbook workbook = new XSSFWorkbook();
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             if (transcripts.isEmpty()) {
                 createEmptySheet(workbook);
@@ -173,7 +167,8 @@ public class ExcelExportServiceImpl implements ExcelExportService {
 
         Row infoRow3 = sheet.createRow(3);
         infoRow3.createCell(0).setCellValue("Année universitaire: " + transcript.getUniversityYear());
-        infoRow3.createCell(2).setCellValue("Date: " + transcript.getSignatureDate().format(DateTimeFormatter.ISO_DATE));
+        infoRow3.createCell(2)
+                .setCellValue("Date: " + transcript.getSignatureDate().format(DateTimeFormatter.ISO_DATE));
     }
 
     private int createTableHeader(Sheet sheet, CellStyle headerStyle) {

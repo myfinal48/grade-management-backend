@@ -13,7 +13,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TranscriptDTO {
-    // Informations étudiant
+    
     private String name;
     private String registerNumber;
     private String major;
@@ -21,24 +21,19 @@ public class TranscriptDTO {
     private String universityYear;
     private String semester;
 
-    // Notes
     private List<TranscriptGradeDTO> grades;
 
-    // Résultats semestre
     private Integer creditsRegistered;
     private Integer creditsValid;
     private Double averageGenerale;
     private String generalMention;
     private String result;
 
-    // Résultats cumulatifs
     private Integer totalCreditsValid;
     private Double cumulativeAverage;
 
-    // Appréciation
     private LocalDate signatureDate;
 
-    // Référence
     private String reference;
 
 }

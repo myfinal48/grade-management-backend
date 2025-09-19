@@ -11,10 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controller for user dashboard operations.
- * Provides endpoints for user-specific dashboard information and statistics.
- */
 @RestController
 @RequestMapping("${api.prefix}/user/dashboard")
 @RequiredArgsConstructor
@@ -25,11 +21,9 @@ public class UserDashboardController {
 
     private final DashboardService dashboardService;
 
-    @Operation(
-        summary = "Get user dashboard data",
-        description = "Retrieves user-specific dashboard data including grades, courses, and other relevant information. " +
-                    "Accessible only to authenticated users with USER role."
-    )
+    @Operation(summary = "Get user dashboard data", description = "Retrieves user-specific dashboard data including grades, courses, and other relevant information. "
+            +
+            "Accessible only to authenticated users with USER role.")
     @GetMapping
     public ResponseEntity<Void> getUserDashboardData() {
         return ResponseEntity.ok().build();

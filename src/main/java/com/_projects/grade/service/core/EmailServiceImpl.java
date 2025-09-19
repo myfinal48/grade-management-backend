@@ -36,25 +36,23 @@ public class EmailServiceImpl implements EmailService {
             throw e;
         } finally {
             emailHistoryService.saveHistory(EmailHistory.builder()
-                .recipient(to)
-                .subject(subject)
-                .body(body)
-                .sentAt(LocalDateTime.now())
-                .success(success)
-                .errorMessage(error)
-                .build());
+                    .recipient(to)
+                    .subject(subject)
+                    .body(body)
+                    .sentAt(LocalDateTime.now())
+                    .success(success)
+                    .errorMessage(error)
+                    .build());
         }
     }
 
-    // Nouvelle méthode pour les emails avec pièce jointe PDF
     @Override
     public void sendEmailWithAttachment(
             String to,
             String subject,
             String body,
             byte[] pdfAttachment,
-            String attachmentFileName
-    ) {
+            String attachmentFileName) {
         boolean success = true;
         String error = null;
         try {
@@ -65,12 +63,10 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(subject);
             helper.setText(body);
 
-            // Ajout de la pièce jointe PDF
             helper.addAttachment(
                     attachmentFileName,
                     new ByteArrayResource(pdfAttachment),
-                    "application/pdf"
-            );
+                    "application/pdf");
 
             mailSender.send(message);
         } catch (MessagingException | RuntimeException e) {
@@ -79,13 +75,13 @@ public class EmailServiceImpl implements EmailService {
             throw new RuntimeException("Échec de l'envoi de l'email avec pièce jointe", e);
         } finally {
             emailHistoryService.saveHistory(EmailHistory.builder()
-                .recipient(to)
-                .subject(subject)
-                .body(body)
-                .sentAt(LocalDateTime.now())
-                .success(success)
-                .errorMessage(error)
-                .build());
+                    .recipient(to)
+                    .subject(subject)
+                    .body(body)
+                    .sentAt(LocalDateTime.now())
+                    .success(success)
+                    .errorMessage(error)
+                    .build());
         }
     }
 }

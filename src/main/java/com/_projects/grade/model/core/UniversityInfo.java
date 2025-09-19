@@ -6,9 +6,7 @@ import lombok.Setter;
 import lombok.ToString;
 import java.time.LocalDateTime;
 
-/**
- * Entité représentant les informations de l'université.
- */
+
 @Entity
 @Getter
 @Setter

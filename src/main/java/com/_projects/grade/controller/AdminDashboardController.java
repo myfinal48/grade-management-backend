@@ -11,10 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controller for admin dashboard operations.
- * Provides endpoints for administrative dashboard statistics and overviews.
- */
 @RestController
 @RequestMapping("${api.prefix}/admin/dashboard")
 @RequiredArgsConstructor
@@ -25,11 +21,9 @@ public class AdminDashboardController {
 
     private final DashboardService dashboardService;
 
-    @Operation(
-        summary = "Get dashboard statistics",
-        description = "Retrieves key statistics and metrics for the admin dashboard. " +
-                    "Accessible only to users with ADMIN role."
-    )
+    @Operation(summary = "Get dashboard statistics", description = "Retrieves key statistics and metrics for the admin dashboard. "
+            +
+            "Accessible only to users with ADMIN role.")
     @GetMapping
     public ResponseEntity<Void> getDashboardStats() {
         return ResponseEntity.ok().build();

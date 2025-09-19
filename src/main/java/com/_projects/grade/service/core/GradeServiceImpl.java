@@ -63,15 +63,15 @@ public class GradeServiceImpl implements GradeService {
   }
 
   @Override
-  public Grade updateGrade(Long id,GradeRequestData grade) {
+  public Grade updateGrade(Long id, GradeRequestData grade) {
     Grade existingGrade = gradeRepository.findById(id)
         .orElseThrow(() -> new EntityNotFoundException("Grade not found with id: " + id));
-    
+
     User student = userRepository.findById(grade.getStudentId())
-            .orElseThrow(() -> new EntityNotFoundException("Student not found with id: " + grade.getStudentId()));
+        .orElseThrow(() -> new EntityNotFoundException("Student not found with id: " + grade.getStudentId()));
     Course course = courseRepository.findById(grade.getCourseId())
-            .orElseThrow(() -> new EntityNotFoundException("Course not found with id: " + grade.getCourseId()));
-            
+        .orElseThrow(() -> new EntityNotFoundException("Course not found with id: " + grade.getCourseId()));
+
     existingGrade.setValue(grade.getValue());
     existingGrade.setCourse(course);
     existingGrade.setStudent(student);
@@ -79,7 +79,7 @@ public class GradeServiceImpl implements GradeService {
     Grade updatedGrade = gradeRepository.save(existingGrade);
 
     sendGradeNotificationEmail(student, course, updatedGrade, true);
-    
+
     return updatedGrade;
   }
 
@@ -98,34 +98,30 @@ public class GradeServiceImpl implements GradeService {
     return gradeRepository.findByCourse_TeacherId(teacherId);
   }
 
-  /**
-   * Private helper method to send an email notification for grade creation or update.
-   * @param student The student receiving the notification.
-   * @param course The course related to the grade.
-   * @param grade The grade object.
-   * @param isUpdate True if the notification is for an update, false for a creation.
-   */
   private void sendGradeNotificationEmail(User student, Course course, Grade grade, boolean isUpdate) {
-      if (student.getEmail() == null) {
-          return;
-      }
+    if (student.getEmail() == null) {
+      return;
+    }
 
-      String actionText = isUpdate ? "Mise à jour de votre note" : "Nouvelle note enregistrée";
-      String subject = actionText + " pour le cours : " + course.getName();
+    String actionText = isUpdate ? "Mise à jour de votre note" : "Nouvelle note enregistrée";
+    String subject = actionText + " pour le cours : " + course.getName();
 
-      String body = "Bonjour " + student.getFirstName() + ",\n\n" +
-                    (isUpdate ? "Votre note pour le cours '" + course.getName() + "' a été mise à jour.\n" +
-                              "Nouvelle note : " + grade.getValue() + "\n\n"
-                            : "Une nouvelle note de " + grade.getValue() + " a été enregistrée pour le cours '" + course.getName() + "'.\n\n") +
-                    "Vous pouvez consulter vos notes à jour sur la plateforme.\n\n" +
-                    "Cordialement,\n" +
-                    "Le service de scolarité";
+    String body = "Bonjour " + student.getFirstName() + ",\n\n" +
+        (isUpdate ? "Votre note pour le cours '" + course.getName() + "' a été mise à jour.\n" +
+            "Nouvelle note : " + grade.getValue() + "\n\n"
+            : "Une nouvelle note de " + grade.getValue() + " a été enregistrée pour le cours '" + course.getName()
+                + "'.\n\n")
+        +
+        "Vous pouvez consulter vos notes à jour sur la plateforme.\n\n" +
+        "Cordialement,\n" +
+        "Le service de scolarité";
 
-      try {
-          emailService.sendEmail(student.getEmail(), subject, body);
-      } catch (Exception e) {
-          String errorContext = isUpdate ? "update" : "creation";
-          System.err.println("Could not send grade " + errorContext + " email to " + student.getEmail() + ": " + e.getMessage());
-      }
+    try {
+      emailService.sendEmail(student.getEmail(), subject, body);
+    } catch (Exception e) {
+      String errorContext = isUpdate ? "update" : "creation";
+      System.err
+          .println("Could not send grade " + errorContext + " email to " + student.getEmail() + ": " + e.getMessage());
+    }
   }
 }

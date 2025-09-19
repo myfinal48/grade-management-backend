@@ -49,18 +49,13 @@ public class UniversityInfoController {
     }
 
     @PostMapping("/logo/presigned-url")
-    @Operation(
-        summary = "Generate a presigned upload URL for a university logo",
-        description = "Returns a presigned URL (valid 15 minutes) and object name to upload a logo directly to MinIO. Restricted to ADMIN users.",
-        responses = {
+    @Operation(summary = "Generate a presigned upload URL for a university logo", description = "Returns a presigned URL (valid 15 minutes) and object name to upload a logo directly to MinIO. Restricted to ADMIN users.", responses = {
             @ApiResponse(responseCode = "200", description = "Presigned URL generated successfully", content = @Content(schema = @Schema(implementation = PresignedUrlResponse.class))),
             @ApiResponse(responseCode = "403", description = "Forbidden")
-        }
-    )
+    })
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PresignedUrlResponse> generateLogoUploadUrl(
-        @Parameter(description = "Original file name (to preserve extension)") @RequestParam("filename") String filename
-    ) {
+            @Parameter(description = "Original file name (to preserve extension)") @RequestParam("filename") String filename) {
         PresignedUrlResponse resp = universityInfoService.generateLogoUploadUrl(filename);
         return ResponseEntity.ok(resp);
     }
@@ -77,17 +72,13 @@ public class UniversityInfoController {
         }
     }
 
-    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE})
-    @Operation(
-            summary = "Create new university information",
-            description = "Creates a new university information entry, including an optional logo upload. Restricted to ADMIN users.",
-            responses = {
-                    @ApiResponse(responseCode = "201", description = "University info created successfully", content = @Content(schema = @Schema(implementation = UniversityInfo.class))),
-                    @ApiResponse(responseCode = "400", description = "Bad request or processing error"),
-                    @ApiResponse(responseCode = "403", description = "Forbidden, user is not an ADMIN"),
-                    @ApiResponse(responseCode = "500", description = "File processing error")
-            }
-    )
+    @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE })
+    @Operation(summary = "Create new university information", description = "Creates a new university information entry, including an optional logo upload. Restricted to ADMIN users.", responses = {
+            @ApiResponse(responseCode = "201", description = "University info created successfully", content = @Content(schema = @Schema(implementation = UniversityInfo.class))),
+            @ApiResponse(responseCode = "400", description = "Bad request or processing error"),
+            @ApiResponse(responseCode = "403", description = "Forbidden, user is not an ADMIN"),
+            @ApiResponse(responseCode = "500", description = "File processing error")
+    })
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createUniversityInfo(
             @Parameter(description = "Name of the university") @RequestPart("name") String name,
@@ -122,18 +113,14 @@ public class UniversityInfoController {
         }
     }
 
-    @PutMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE})
-    @Operation(
-            summary = "Update university information",
-            description = "Updates an existing university information entry. Restricted to ADMIN users.",
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "University info updated successfully", content = @Content(schema = @Schema(implementation = UniversityInfo.class))),
-                    @ApiResponse(responseCode = "400", description = "Bad request or processing error"),
-                    @ApiResponse(responseCode = "403", description = "Forbidden, user is not an ADMIN"),
-                    @ApiResponse(responseCode = "404", description = "University info not found"),
-                    @ApiResponse(responseCode = "500", description = "File processing error")
-            }
-    )
+    @PutMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE })
+    @Operation(summary = "Update university information", description = "Updates an existing university information entry. Restricted to ADMIN users.", responses = {
+            @ApiResponse(responseCode = "200", description = "University info updated successfully", content = @Content(schema = @Schema(implementation = UniversityInfo.class))),
+            @ApiResponse(responseCode = "400", description = "Bad request or processing error"),
+            @ApiResponse(responseCode = "403", description = "Forbidden, user is not an ADMIN"),
+            @ApiResponse(responseCode = "404", description = "University info not found"),
+            @ApiResponse(responseCode = "500", description = "File processing error")
+    })
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateUniversityInfo(
             @Parameter(description = "ID of the university info to update") @RequestParam("id") Long id,
@@ -190,14 +177,13 @@ public class UniversityInfoController {
             String newFilename = java.util.UUID.randomUUID() + fileExtension;
 
             minioClient.putObject(
-                PutObjectArgs.builder()
-                    .bucket(minioBucket)
-                    .object("logos/" + newFilename)
-                    .stream(file.getInputStream(), file.getSize(), -1)
-                    .contentType(file.getContentType())
-                    .build()
-            );
-            return minioUrl.replaceAll("/$","") + "/" + minioBucket + "/logos/" + newFilename;
+                    PutObjectArgs.builder()
+                            .bucket(minioBucket)
+                            .object("logos/" + newFilename)
+                            .stream(file.getInputStream(), file.getSize(), -1)
+                            .contentType(file.getContentType())
+                            .build());
+            return minioUrl.replaceAll("/$", "") + "/" + minioBucket + "/logos/" + newFilename;
         } catch (Exception e) {
             throw new IOException("Error during MinIO upload: " + e.getMessage(), e);
         }

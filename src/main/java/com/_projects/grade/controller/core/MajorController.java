@@ -24,9 +24,7 @@ public class MajorController {
 
     private final MajorService majorService;
 
-    @Operation(summary = "Create a new major", 
-              description = "Adds a new major to the system. This operation is restricted to ADMIN users only.",
-              security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Create a new major", description = "Adds a new major to the system. This operation is restricted to ADMIN users only.", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Major created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid data or duplicate major name"),
@@ -35,14 +33,12 @@ public class MajorController {
     })
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<MajorDTO> createMajor(@Valid @RequestBody MajorDTO majorDTO) throws Exception{
+    public ResponseEntity<MajorDTO> createMajor(@Valid @RequestBody MajorDTO majorDTO) throws Exception {
         MajorDTO createdMajor = majorService.createMajor(majorDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdMajor);
     }
 
-    @Operation(summary = "Get all majors", 
-              description = "Fetches the list of all majors. Accessible by all authenticated users (ADMIN, TEACHER, STUDENT).",
-              security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Get all majors", description = "Fetches the list of all majors. Accessible by all authenticated users (ADMIN, TEACHER, STUDENT).", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "List retrieved successfully"),
             @ApiResponse(responseCode = "404", description = "No majors found"),
@@ -50,13 +46,11 @@ public class MajorController {
     })
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<MajorDTO>> getAllMajors() throws Exception{
+    public ResponseEntity<List<MajorDTO>> getAllMajors() throws Exception {
         return ResponseEntity.ok(majorService.getAllMajor());
     }
 
-    @Operation(summary = "Get a major by ID", 
-              description = "Fetches the details of a major by its ID. Accessible by all authenticated users (ADMIN, TEACHER, STUDENT).",
-              security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Get a major by ID", description = "Fetches the details of a major by its ID. Accessible by all authenticated users (ADMIN, TEACHER, STUDENT).", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Major found"),
             @ApiResponse(responseCode = "404", description = "Major not found"),
@@ -64,13 +58,11 @@ public class MajorController {
     })
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<MajorDTO> getMajorById(@PathVariable("id") Long id) throws Exception{
+    public ResponseEntity<MajorDTO> getMajorById(@PathVariable("id") Long id) throws Exception {
         return ResponseEntity.ok(majorService.getMajorById(id));
     }
 
-    @Operation(summary = "Update a major", 
-              description = "Updates an existing major using its ID. This operation is restricted to ADMIN users only.",
-              security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Update a major", description = "Updates an existing major using its ID. This operation is restricted to ADMIN users only.", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Major updated successfully"),
             @ApiResponse(responseCode = "404", description = "Major not found"),
@@ -80,13 +72,12 @@ public class MajorController {
     })
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<MajorDTO> updateMajor(@PathVariable("id") Long id, @Valid @RequestBody MajorDTO updatedMajor) throws Exception{
+    public ResponseEntity<MajorDTO> updateMajor(@PathVariable("id") Long id, @Valid @RequestBody MajorDTO updatedMajor)
+            throws Exception {
         return ResponseEntity.ok(majorService.updateMajor(id, updatedMajor));
     }
 
-    @Operation(summary = "Delete a major", 
-              description = "Deletes a major by its ID. This operation is restricted to ADMIN users only.",
-              security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Delete a major", description = "Deletes a major by its ID. This operation is restricted to ADMIN users only.", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Major deleted successfully"),
             @ApiResponse(responseCode = "404", description = "Major not found"),
@@ -95,7 +86,7 @@ public class MajorController {
     })
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) throws Exception{
+    public ResponseEntity<Void> deleteMajor(@PathVariable("id") Long id) throws Exception {
         majorService.deleteMajor(id);
         return ResponseEntity.noContent().build();
     }

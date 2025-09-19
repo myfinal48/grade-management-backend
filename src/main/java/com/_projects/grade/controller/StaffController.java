@@ -22,10 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Controller for staff-related operations.
- * Provides endpoints to retrieve staff information, accessible to users with ADMIN or USER roles.
- */
 @RestController
 @RequestMapping("${api.prefix}/staff")
 @RequiredArgsConstructor
@@ -36,29 +32,13 @@ public class StaffController {
 
     private final UserService userService;
 
-    @Operation(
-        summary = "Get all staff members",
-        description = "Retrieves a list of all staff members in the system. " +
-                    "Accessible to users with ADMIN, STUDENT or TEACHER roles.",
-        responses = {
-            @ApiResponse(
-                responseCode = "200",
-                description = "Successfully retrieved list of staff members",
-                content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON_VALUE,
-                    array = @ArraySchema(schema = @Schema(implementation = User.class))
-                )
-            ),
-            @ApiResponse(
-                responseCode = "403",
-                description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"
-            ),
-            @ApiResponse(
-                responseCode = "500",
-                description = "Internal server error"
-            )
-        }
-    )
+    @Operation(summary = "Get all staff members", description = "Retrieves a list of all staff members in the system. "
+            +
+            "Accessible to users with ADMIN, STUDENT or TEACHER roles.", responses = {
+                    @ApiResponse(responseCode = "200", description = "Successfully retrieved list of staff members", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, array = @ArraySchema(schema = @Schema(implementation = User.class)))),
+                    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"),
+                    @ApiResponse(responseCode = "500", description = "Internal server error")
+            })
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT', 'TEACHER')")
     public ResponseEntity<List<User>> getAllStaff() {
@@ -66,47 +46,20 @@ public class StaffController {
         return ResponseEntity.ok(staff);
     }
 
-    @Operation(
-        summary = "Get staff by role",
-        description = "Retrieves a list of staff members filtered by their role. " +
-                    "Accessible to users with ADMIN, STUDENT or TEACHER roles.",
-        parameters = {
-            @Parameter(
-                name = "role",
-                description = "Role to filter staff members by",
-                required = true,
-                example = "TEACHER"
-            )
-        },
-        responses = {
-            @ApiResponse(
-                responseCode = "200",
-                description = "Successfully retrieved list of staff members by role",
-                content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON_VALUE,
-                    array = @ArraySchema(schema = @Schema(implementation = User.class))
-                )
-            ),
-            @ApiResponse(
-                responseCode = "400",
-                description = "Invalid role provided"
-            ),
-            @ApiResponse(
-                responseCode = "403",
-                description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"
-            ),
-            @ApiResponse(
-                responseCode = "500",
-                description = "Internal server error"
-            )
-        }
-    )
+    @Operation(summary = "Get staff by role", description = "Retrieves a list of staff members filtered by their role. "
+            +
+            "Accessible to users with ADMIN, STUDENT or TEACHER roles.", parameters = {
+                    @Parameter(name = "role", description = "Role to filter staff members by", required = true, example = "TEACHER")
+            }, responses = {
+                    @ApiResponse(responseCode = "200", description = "Successfully retrieved list of staff members by role", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, array = @ArraySchema(schema = @Schema(implementation = User.class)))),
+                    @ApiResponse(responseCode = "400", description = "Invalid role provided"),
+                    @ApiResponse(responseCode = "403", description = "Access denied. Requires ADMIN, STUDENT or TEACHER role"),
+                    @ApiResponse(responseCode = "500", description = "Internal server error")
+            })
     @GetMapping("/{role}")
     @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT', 'TEACHER')")
     public ResponseEntity<List<User>> getStaffByRole(
-            @Parameter(description = "Role to filter staff members by", required = true, example = "TEACHER")
-            @PathVariable Role role
-    ) {
+            @Parameter(description = "Role to filter staff members by", required = true, example = "TEACHER") @PathVariable Role role) {
         List<User> staff = userService.getUsersByRole(role);
         return ResponseEntity.ok(staff);
     }
