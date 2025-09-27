@@ -18,119 +18,117 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class TranscriptServiceImpl implements TranscriptService {
-  private final UserRepository userRepository;
-  private final GradeRepository gradeRepository;
-  private final SemesterRepository semesterRepository;
-  private final AverageCalculator calculator;
-  private final EmailService emailService;
+    private final UserRepository userRepository;
+    private final GradeRepository gradeRepository;
+    private final SemesterRepository semesterRepository;
+    private final AverageCalculator calculator;
+    private final EmailService emailService;
 
-  @Override
-  public List<TranscriptDTO> getTranscriptsFlexible(
-      List<Long> studentIds,
-      List<Long> semesterIds,
-      String universityYear) {
-    if (studentIds == null || studentIds.isEmpty()) {
-      return List.of();
-    }
-    if (semesterIds == null || semesterIds.isEmpty()) {
-      return List.of();
-    }
-    return studentIds.stream()
-        .flatMap(studentId -> semesterIds.stream()
-            .map(semesterId -> generateTranscript(studentId, semesterId)))
-        .filter(transcript -> transcript.getGrades() != null && !transcript.getGrades().isEmpty())
-        .collect(Collectors.toList());
-  }
-
-  public TranscriptDTO generateTranscript(Long studentId, Long semesterId) {
-    User student = userRepository.findById(studentId).orElseThrow();
-    Semester semester = semesterRepository.findById(semesterId).orElseThrow();
-    List<Grade> grades = gradeRepository.findByStudentIdAndCourse_SemesterId(studentId, semesterId);
-
-    // Conversion des notes en TranscriptGradeDTO
-    List<TranscriptGradeDTO> gradesDTO = grades.stream().map(grade ->
-        new TranscriptGradeDTO(
-            grade.getCourse().getCode(),
-            grade.getCourse().getName(),
-            grade.getValue(),
-            grade.getCourse().getCredit(),
-            calculator.calculateMentionMajor(grade.getValue())
-        )
-    ).collect(Collectors.toList());
-
-    int validCredits = grades.stream()
-        .filter(grade -> calculator.validateCredit(grade.getValue()))
-        .mapToInt(grade -> grade.getCourse().getCredit())
-        .sum();
-    int totalCredits = grades.stream()
-        .mapToInt(grade -> grade.getCourse().getCredit())
-        .sum();
-
-    double generalAverage = calculator.calculateWeightedAverage(gradesDTO);
-    String generalMention = calculator.calculateGeneralMention(generalAverage);
-    String result = calculator.calculateResult(generalAverage);
-
-    // Récupération du major de l'étudiant via le niveau du semestre
-    String major = semester.getLevel().getMajor() != null ? semester.getLevel().getMajor().getName() : "Non spécifié";
-
-    // Construction du DTO
-    TranscriptDTO transcriptDTO = new TranscriptDTO(
-        student.getFirstName() + " " + student.getLastName(),
-        student.getRegistrationNumber(),
-        major,
-        semester.getLevel().getName(),
-        semester.getUniversityYear(),
-        semester.getName(),
-        gradesDTO,
-        totalCredits,
-        validCredits,
-        generalAverage,
-        generalMention,
-        result,
-        0,
-        0.0,
-        LocalDate.now(),
-        "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-" + student.getRegistrationNumber()
-    );
-
-    // --- Email Notification ---
-    if (student.getEmail() != null) {
-        try {
-            String subject = "Confirmation de génération de votre relevé de notes";
-            String body = "Bonjour " + student.getFirstName() + ",\n\n" +
-                          "Nous vous confirmons que votre relevé de notes pour le semestre " + semester.getName() + " (" + semester.getUniversityYear() + ") a été généré.\n\n" +
-                          "Vous pouvez le consulter sur la plateforme.\n\n" +
-                          "Cordialement,\n" +
-                          "Le service de scolarité";
-
-            emailService.sendEmail(student.getEmail(), subject, body);
-
-        } catch (Exception e) {
-            System.err.println("Failed to send transcript generation confirmation email for student " + student.getEmail() + ": " + e.getMessage());
+    @Override
+    public List<TranscriptDTO> getTranscriptsFlexible(
+            List<Long> studentIds,
+            List<Long> semesterIds,
+            String universityYear) {
+        if (studentIds == null || studentIds.isEmpty()) {
+            return List.of();
         }
+        if (semesterIds == null || semesterIds.isEmpty()) {
+            return List.of();
+        }
+        return studentIds.stream()
+                .flatMap(studentId -> semesterIds.stream()
+                        .map(semesterId -> generateTranscript(studentId, semesterId)))
+                .filter(transcript -> transcript.getGrades() != null && !transcript.getGrades().isEmpty())
+                .collect(Collectors.toList());
     }
-    
-    return transcriptDTO;
-  }
-  @Override
-  public List<TranscriptDTO> generateStudentsTranscript() {
-    // Récupérer tous les étudiants
-    List<User> students = userRepository.findAll();
-    // Récupérer tous les semestres
-    List<Semester> semesters = semesterRepository.findAll();
-    
-    return students.stream()
-        .flatMap(student -> semesters.stream()
-            .map(semester -> generateTranscript(student.getId(), semester.getId())))
-        .collect(Collectors.toList());
-  }
 
-  @Override
-  public List<TranscriptDTO> generateTranscriptionByYear(Long etudiantId, String anneeUniversitaire) {
-    List<Semester> semesters = semesterRepository.findByUniversityYear(anneeUniversitaire);
-    
-    return semesters.stream()
-        .map(semester -> generateTranscript(etudiantId, semester.getId()))
-        .collect(Collectors.toList());
-  }
+    public TranscriptDTO generateTranscript(Long studentId, Long semesterId) {
+        User student = userRepository.findById(studentId).orElseThrow();
+        Semester semester = semesterRepository.findById(semesterId).orElseThrow();
+        List<Grade> grades = gradeRepository.findByStudentIdAndCourse_SemesterId(studentId, semesterId);
+
+        List<TranscriptGradeDTO> gradesDTO = grades.stream().map(grade -> new TranscriptGradeDTO(
+                grade.getCourse().getCode(),
+                grade.getCourse().getName(),
+                grade.getValue(),
+                grade.getCourse().getCredit(),
+                calculator.calculateMentionMajor(grade.getValue()))).collect(Collectors.toList());
+
+        int validCredits = grades.stream()
+                .filter(grade -> calculator.validateCredit(grade.getValue()))
+                .mapToInt(grade -> grade.getCourse().getCredit())
+                .sum();
+        int totalCredits = grades.stream()
+                .mapToInt(grade -> grade.getCourse().getCredit())
+                .sum();
+
+        double generalAverage = calculator.calculateWeightedAverage(gradesDTO);
+        String generalMention = calculator.calculateGeneralMention(generalAverage);
+        String result = calculator.calculateResult(generalAverage);
+
+        String major = semester.getLevel().getMajor() != null ? semester.getLevel().getMajor().getName()
+                : "Non spécifié";
+
+        TranscriptDTO transcriptDTO = new TranscriptDTO(
+                student.getFirstName() + " " + student.getLastName(),
+                student.getRegistrationNumber(),
+                major,
+                semester.getLevel().getName(),
+                semester.getUniversityYear(),
+                semester.getName(),
+                gradesDTO,
+                totalCredits,
+                validCredits,
+                generalAverage,
+                generalMention,
+                result,
+                0,
+                0.0,
+                LocalDate.now(),
+                "Releve-" + semester.getLevel().getName() + "-" + semester.getName() + "-"
+                        + student.getRegistrationNumber());
+
+        // --- Email Notification ---
+        if (student.getEmail() != null) {
+            try {
+                String subject = "Confirmation de génération de votre relevé de notes";
+                String body = "Bonjour " + student.getFirstName() + ",\n\n" +
+                        "Nous vous confirmons que votre relevé de notes pour le semestre " + semester.getName() + " ("
+                        + semester.getUniversityYear() + ") a été généré.\n\n" +
+                        "Vous pouvez le consulter sur la plateforme.\n\n" +
+                        "Cordialement,\n" +
+                        "Le service de scolarité";
+
+                emailService.sendEmail(student.getEmail(), subject, body);
+
+            } catch (Exception e) {
+                System.err.println("Failed to send transcript generation confirmation email for student "
+                        + student.getEmail() + ": " + e.getMessage());
+            }
+        }
+
+        return transcriptDTO;
+    }
+
+    @Override
+    public List<TranscriptDTO> generateStudentsTranscript() {
+
+        List<User> students = userRepository.findAll();
+
+        List<Semester> semesters = semesterRepository.findAll();
+
+        return students.stream()
+                .flatMap(student -> semesters.stream()
+                        .map(semester -> generateTranscript(student.getId(), semester.getId())))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TranscriptDTO> generateTranscriptionByYear(Long etudiantId, String anneeUniversitaire) {
+        List<Semester> semesters = semesterRepository.findByUniversityYear(anneeUniversitaire);
+
+        return semesters.stream()
+                .map(semester -> generateTranscript(etudiantId, semester.getId()))
+                .collect(Collectors.toList());
+    }
 }

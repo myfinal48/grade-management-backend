@@ -31,41 +31,35 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class TranscriptController {
 
-    private final TranscriptService transcriptService;
-    private final UserRepository userRepository;
-    private final SemesterRepository semesterRepository;
+        private final TranscriptService transcriptService;
+        private final UserRepository userRepository;
+        private final SemesterRepository semesterRepository;
 
-    @Operation(
-            summary = "Get optimized transcripts",
-            description = "Retrieves a list of transcripts based on optional filters for students, semesters, and academic year. If no filters are provided, it returns transcripts for all students and all semesters. This operation is restricted to ADMIN users.",
-            parameters = {
-                    @Parameter(name = "studentIds", description = "Optional list of student IDs to filter by.", example = "1,2,3"),
-                    @Parameter(name = "semesterIds", description = "Optional list of semester IDs to filter by.", example = "1,2"),
-                    @Parameter(name = "universityYear", description = "Optional academic year to filter by.", example = "2023-2024")
-            },
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Successfully retrieved transcripts",
-                            content = @Content(mediaType = "application/json", array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @Schema(implementation = TranscriptDTO.class)))),
-                    @ApiResponse(responseCode = "401", description = "Unauthorized"),
-                    @ApiResponse(responseCode = "403", description = "Forbidden, user does not have the required role"),
-                    @ApiResponse(responseCode = "500", description = "Internal server error")
-            }
-    )
-    @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<TranscriptDTO>> getOptimizedTranscripts(
-            @RequestParam(required = false) List<Long> studentIds,
-            @RequestParam(required = false) List<Long> semesterIds,
-            @RequestParam(required = false) String universityYear
-    ) {
-        if (studentIds == null || studentIds.isEmpty()) {
-            studentIds = userRepository.findByRole(Role.STUDENT)
-                    .stream().map(User::getId).toList();
+        @Operation(summary = "Get optimized transcripts", description = "Retrieves a list of transcripts based on optional filters for students, semesters, and academic year. If no filters are provided, it returns transcripts for all students and all semesters. This operation is restricted to ADMIN users.", parameters = {
+                        @Parameter(name = "studentIds", description = "Optional list of student IDs to filter by.", example = "1,2,3"),
+                        @Parameter(name = "semesterIds", description = "Optional list of semester IDs to filter by.", example = "1,2"),
+                        @Parameter(name = "universityYear", description = "Optional academic year to filter by.", example = "2023-2024")
+        }, responses = {
+                        @ApiResponse(responseCode = "200", description = "Successfully retrieved transcripts", content = @Content(mediaType = "application/json", array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @Schema(implementation = TranscriptDTO.class)))),
+                        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+                        @ApiResponse(responseCode = "403", description = "Forbidden, user does not have the required role"),
+                        @ApiResponse(responseCode = "500", description = "Internal server error")
+        })
+        @GetMapping
+        @PreAuthorize("hasRole('ADMIN')")
+        public ResponseEntity<List<TranscriptDTO>> getOptimizedTranscripts(
+                        @RequestParam(required = false) List<Long> studentIds,
+                        @RequestParam(required = false) List<Long> semesterIds,
+                        @RequestParam(required = false) String universityYear) {
+                if (studentIds == null || studentIds.isEmpty()) {
+                        studentIds = userRepository.findByRole(Role.STUDENT)
+                                        .stream().map(User::getId).toList();
+                }
+                if (semesterIds == null || semesterIds.isEmpty()) {
+                        semesterIds = semesterRepository.findAll().stream().map(Semester::getId).toList();
+                }
+                List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(studentIds, semesterIds,
+                                universityYear);
+                return ResponseEntity.ok(transcripts);
         }
-        if (semesterIds == null || semesterIds.isEmpty()) {
-            semesterIds = semesterRepository.findAll().stream().map(Semester::getId).toList();
-        }
-        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(studentIds, semesterIds, universityYear);
-        return ResponseEntity.ok(transcripts);
-    }
 }

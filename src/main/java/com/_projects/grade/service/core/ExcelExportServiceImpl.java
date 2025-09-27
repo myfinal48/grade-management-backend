@@ -2,6 +2,12 @@ package com._projects.grade.service.core;
 
 import com._projects.grade.dto.core.TranscriptDTO;
 import com._projects.grade.dto.core.TranscriptGradeDTO;
+import com._projects.grade.exceptions.ExcelExportException;
+import com._projects.grade.model.core.Semester;
+import com._projects.grade.model.security.User;
+import com._projects.grade.model.security.Role;
+import com._projects.grade.repository.core.SemesterRepository;
+import com._projects.grade.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -17,33 +23,69 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ExcelExportServiceImpl implements ExcelExportService {
 
-    private static final String[] HEADERS = {"Code UE", "Matière", "Note", "Crédits"};
+    private static final String[] HEADERS = { "Code UE", "Matière", "Note", "Crédits" };
 
     private final TranscriptService transcriptService;
+    private final UserRepository userRepository;
+    private final SemesterRepository semesterRepository;
 
     @Override
     public byte[] generateTranscriptsExcel(
             List<Long> studentIds,
             List<Long> semesterIds,
-            String universityYear) throws IOException {
+            String universityYear) {
 
+        // --- Validate inputs early and produce descriptive messages ---
+        if (studentIds == null || studentIds.isEmpty()) {
+            throw new IllegalArgumentException("studentIds is required and cannot be empty");
+        }
+        if (semesterIds == null || semesterIds.isEmpty()) {
+            throw new IllegalArgumentException("semesterIds is required and cannot be empty");
+        }
+
+        // Check students existence and role
+        List<User> students = userRepository.findAllById(studentIds);
+        if (students.isEmpty()) {
+            throw new IllegalArgumentException("No students found for the provided studentIds");
+        }
+        if (students.size() != studentIds.size()) {
+            throw new IllegalArgumentException("Some studentIds do not exist");
+        }
+        boolean hasNonStudent = students.stream().anyMatch(u -> u.getRole() != Role.STUDENT);
+        if (hasNonStudent) {
+            throw new IllegalArgumentException("All provided user IDs must belong to students");
+        }
+
+        // Check semesters existence
+        List<Semester> semesters = semesterRepository.findAllById(semesterIds);
+        if (semesters.isEmpty()) {
+            throw new IllegalArgumentException("No semesters found for the provided semesterIds");
+        }
+        if (semesters.size() != semesterIds.size()) {
+            throw new IllegalArgumentException("Some semesterIds do not exist");
+        }
+
+        // Récupération des transcripts via le service
         List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(
-                studentIds, semesterIds, universityYear
-        );
+                studentIds, semesterIds, universityYear);
 
         try (Workbook workbook = new XSSFWorkbook();
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             if (transcripts.isEmpty()) {
                 createEmptySheet(workbook);
             } else if (transcripts.size() == 1) {
+                // Cas d'un seul transcript: une seule feuille avec nom complet
                 createSingleTranscriptSheet(workbook, transcripts.get(0));
             } else {
+                // Cas multiple: une feuille par transcript
                 createMultiTranscriptSheets(workbook, transcripts);
             }
 
             workbook.write(out);
             return out.toByteArray();
+        } catch (IOException e) {
+            throw new ExcelExportException("Failed to generate Excel file: " + e.getMessage(), e);
         }
     }
 
@@ -125,7 +167,8 @@ public class ExcelExportServiceImpl implements ExcelExportService {
 
         Row infoRow3 = sheet.createRow(3);
         infoRow3.createCell(0).setCellValue("Année universitaire: " + transcript.getUniversityYear());
-        infoRow3.createCell(2).setCellValue("Date: " + transcript.getSignatureDate().format(DateTimeFormatter.ISO_DATE));
+        infoRow3.createCell(2)
+                .setCellValue("Date: " + transcript.getSignatureDate().format(DateTimeFormatter.ISO_DATE));
     }
 
     private int createTableHeader(Sheet sheet, CellStyle headerStyle) {

@@ -23,7 +23,7 @@ import java.util.Objects;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder; // Needed for encoding password on create/update
+    private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
 
     @Override
@@ -57,13 +57,13 @@ public class UserServiceImpl implements UserService {
         if (savedUser.getEmail() != null) {
             String subject = "Bienvenue ! Vos identifiants de connexion";
             String body = "Bonjour " + savedUser.getFirstName() + ",\n\n" +
-                          "Votre compte sur la plateforme de gestion des notes a été créé avec succès.\n\n" +
-                          "Voici vos identifiants pour vous connecter :\n" +
-                          "Email : " + savedUser.getEmail() + "\n" +
-                          "Mot de passe : " + rawPassword + "\n\n" +
-                          "Nous vous conseillons de changer votre mot de passe après votre première connexion.\n\n" +
-                          "Cordialement,\n" +
-                          "L'administration";
+                    "Votre compte sur la plateforme de gestion des notes a été créé avec succès.\n\n" +
+                    "Voici vos identifiants pour vous connecter :\n" +
+                    "Email : " + savedUser.getEmail() + "\n" +
+                    "Mot de passe : " + rawPassword + "\n\n" +
+                    "Nous vous conseillons de changer votre mot de passe après votre première connexion.\n\n" +
+                    "Cordialement,\n" +
+                    "L'administration";
             try {
                 emailService.sendEmail(savedUser.getEmail(), subject, body);
             } catch (Exception e) {
@@ -81,7 +81,7 @@ public class UserServiceImpl implements UserService {
         Objects.requireNonNull(userUpdates, "User updates cannot be null");
 
         User existingUser = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId)); // Throws exception if not found
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId));
 
         existingUser.setFirstName(userUpdates.getFirstName());
         existingUser.setLastName(userUpdates.getLastName());

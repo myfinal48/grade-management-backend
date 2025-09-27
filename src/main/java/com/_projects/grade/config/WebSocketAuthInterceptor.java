@@ -42,9 +42,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
             if (authToken != null) {
                 try {
-                    String userEmail = jwtService.extractUsername(authToken); // Extracts email (subject)
+                    String userEmail = jwtService.extractUsername(authToken);
                     if (userEmail != null) {
-                        UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail); // Load by email
+                        UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
                         if (jwtService.isTokenValid(authToken, userDetails)) {
                             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                                     userDetails, null, userDetails.getAuthorities());

@@ -29,7 +29,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import java.net.URL;
 
-
 @Service
 public class PdfGeneratorService {
 
@@ -44,8 +43,9 @@ public class PdfGeneratorService {
     @Value("${minio.bucket-name}")
     private String minioBucket;
 
-    // ✅ Injection du repository via constructeur
-    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService, UserRepository userRepository, SemesterRepository semesterRepository, UniversityInfoService universityInfoService, AbstractSubscribableChannel clientOutboundChannel) {
+    public PdfGeneratorService(TranscriptRepository transcriptRepository, TranscriptService transcriptService,
+            UserRepository userRepository, SemesterRepository semesterRepository,
+            UniversityInfoService universityInfoService, AbstractSubscribableChannel clientOutboundChannel) {
         this.transcriptRepository = transcriptRepository;
         this.transcriptService = transcriptService;
         this.userRepository = userRepository;
@@ -54,8 +54,9 @@ public class PdfGeneratorService {
         this.clientOutboundChannel = clientOutboundChannel;
     }
 
-    // Nouvelle version : accepte l'ID d'université
-    public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto, Long universityId) throws DocumentException {
+    // Accepte l'ID d'université
+    public ByteArrayInputStream generateTranscriptPdf(TranscriptPdfDto dto, Long universityId)
+            throws DocumentException {
         Document document = new Document(PageSize.A4, 36, 36, 46, 46);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -71,51 +72,130 @@ public class PdfGeneratorService {
             // En-tête
             PdfPTable headerTable = new PdfPTable(2);
             headerTable.setWidthPercentage(100);
-            headerTable.setWidths(new float[]{1, 4});
+            headerTable.setWidths(new float[] { 1, 4 });
 
-            // Gestion du logo dynamique
-            if (universityInfo != null && universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()) {
+            // Gestion du logo dynamique avec logging détaillé
+            System.out.println("=== DEBUG LOGO ===");
+            System.out.println("UniversityInfo: " + (universityInfo != null ? "present" : "null"));
+            if (universityInfo != null) {
+                System.out.println("LogoUrl: '" + universityInfo.getLogoUrl() + "'");
+                System.out.println("FullUrl: '" + universityInfo.getFullUrl() + "'");
+                System.out.println("MinioBucket: '" + minioBucket + "'");
+            }
+
+            if (universityInfo != null
+                    && ((universityInfo.getFullUrl() != null && !universityInfo.getFullUrl().isEmpty()) ||
+                            (universityInfo.getLogoUrl() != null && !universityInfo.getLogoUrl().isEmpty()))) {
+                java.io.InputStream logoStream = null;
+                String usedPath = "none";
                 try {
-                    java.io.InputStream logoStream;
-                    String logoUrl = universityInfo.getLogoUrl();
-                    // Si c'est une URL MinIO locale, on génère une URL signée
-                    if (logoUrl.startsWith("http://localhost:9000") || logoUrl.startsWith("https://localhost:9001")) {
-                        String objectName = logoUrl.substring(logoUrl.indexOf(minioBucket) + minioBucket.length() + 1);
-                        String presignedUrl = minioClient.getPresignedObjectUrl(
-                            GetPresignedObjectUrlArgs.builder()
-                                .method(Method.GET)
-                                .bucket(minioBucket)
-                                .object(objectName)
-                                .expiry(60 * 10) // 10 minutes
-                                .build()
-                        );
-                        logoStream = new URL(presignedUrl).openStream();
-                    } else if (logoUrl.startsWith("http")) {
-                        // Récupère le logo depuis une URL (autre que MinIO local)
-                        logoStream = new URL(logoUrl).openStream();
-                    } else {
-                        // Récupère le logo depuis le disque local (pour compatibilité)
-                        java.nio.file.Path logoPath = java.nio.file.Paths.get(logoUrl);
-                        if (!java.nio.file.Files.exists(logoPath)) {
-                            headerTable.addCell("");
+                    // 0) Préférer l'URL présignée fournie par UniversityInfoService (fullUrl) si
+                    // présente
+                    if (universityInfo.getFullUrl() != null && !universityInfo.getFullUrl().isEmpty()) {
+                        try {
+                            System.out.println("Trying fullUrl: " + universityInfo.getFullUrl());
+                            logoStream = new URL(universityInfo.getFullUrl()).openStream();
+                            usedPath = "fullUrl";
+                            System.out.println("SUCCESS: fullUrl opened");
+                        } catch (Exception e) {
+                            System.out.println("FAILED fullUrl: " + e.getMessage());
                             logoStream = null;
-                        } else {
-                            logoStream = java.nio.file.Files.newInputStream(logoPath);
                         }
                     }
+
+                    // 1) Sinon, utiliser logoUrl en mode robuste
+                    if (logoStream == null && universityInfo.getLogoUrl() != null
+                            && !universityInfo.getLogoUrl().isEmpty()) {
+                        String logoUrl = universityInfo.getLogoUrl().trim();
+                        System.out.println("Trying logoUrl: '" + logoUrl + "'");
+
+                        boolean isHttp = logoUrl.startsWith("http://") || logoUrl.startsWith("https://");
+                        if (isHttp) {
+                            try {
+                                System.out.println("Opening as HTTP URL");
+                                logoStream = new URL(logoUrl).openStream();
+                                usedPath = "http_direct";
+                                System.out.println("SUCCESS: HTTP URL opened");
+                            } catch (Exception e) {
+                                System.out.println("FAILED HTTP: " + e.getMessage());
+                            }
+                        } else {
+                            // Traiter comme object key MinIO
+                            String objectName = logoUrl;
+                            if (objectName.startsWith(minioBucket + "/")) {
+                                objectName = objectName.substring(minioBucket.length() + 1);
+                            }
+                            objectName = objectName.replaceFirst("^/+", "");
+                            System.out.println("Treating as MinIO object: '" + objectName + "'");
+
+                            try {
+                                String presignedUrl = minioClient.getPresignedObjectUrl(
+                                        GetPresignedObjectUrlArgs.builder()
+                                                .method(Method.GET)
+                                                .bucket(minioBucket)
+                                                .object(objectName)
+                                                .expiry(60 * 10)
+                                                .build());
+                                System.out.println("Generated presigned URL: " + presignedUrl);
+                                logoStream = new URL(presignedUrl).openStream();
+                                usedPath = "minio_presigned";
+                                System.out.println("SUCCESS: MinIO presigned opened");
+                            } catch (Exception minioEx) {
+                                System.out.println("FAILED MinIO: " + minioEx.getMessage());
+                                // Fallback: chemin local
+                                try {
+                                    java.nio.file.Path logoPath = java.nio.file.Paths.get(logoUrl);
+                                    System.out.println("Trying local path: " + logoPath);
+                                    if (java.nio.file.Files.exists(logoPath)) {
+                                        logoStream = java.nio.file.Files.newInputStream(logoPath);
+                                        usedPath = "local_file";
+                                        System.out.println("SUCCESS: Local file opened");
+                                    } else {
+                                        System.out.println("FAILED: Local file does not exist");
+                                    }
+                                } catch (Exception localEx) {
+                                    System.out.println("FAILED local: " + localEx.getMessage());
+                                }
+                            }
+                        }
+                    }
+
                     if (logoStream != null) {
-                        Image logo = Image.getInstance(org.apache.commons.compress.utils.IOUtils.toByteArray(logoStream));
-                        logo.scaleToFit(55, 55);
-                        PdfPCell logoCell = new PdfPCell(logo, true);
-                        logoCell.setBorder(Rectangle.NO_BORDER);
-                        headerTable.addCell(logoCell);
+                        try {
+                            System.out.println("Creating Image from stream (path: " + usedPath + ")");
+                            byte[] imageBytes = org.apache.commons.compress.utils.IOUtils.toByteArray(logoStream);
+                            System.out.println("Image bytes length: " + imageBytes.length);
+
+                            Image logo = Image.getInstance(imageBytes);
+                            logo.scaleToFit(55, 55);
+                            PdfPCell logoCell = new PdfPCell(logo, true);
+                            logoCell.setBorder(Rectangle.NO_BORDER);
+                            headerTable.addCell(logoCell);
+                            System.out.println("SUCCESS: Logo added to PDF");
+                        } catch (Exception imageEx) {
+                            System.out.println("FAILED creating Image: " + imageEx.getMessage());
+                            imageEx.printStackTrace();
+                            headerTable.addCell("");
+                        } finally {
+                            try {
+                                logoStream.close();
+                            } catch (Exception ignore) {
+                            }
+                        }
+                    } else {
+                        System.out.println("No logo stream available - adding empty cell");
+                        headerTable.addCell("");
                     }
                 } catch (Exception e) {
+                    System.out.println("OUTER EXCEPTION: " + e.getMessage());
+                    e.printStackTrace();
                     headerTable.addCell("");
                 }
             } else {
+                System.out.println("No logo info available - adding empty cell");
                 headerTable.addCell("");
             }
+            System.out.println("=== END DEBUG LOGO ===");
 
             Font universityFont = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
             Paragraph universityInfoParagraph = new Paragraph();
@@ -150,7 +230,7 @@ public class PdfGeneratorService {
 
             PdfPTable infoTable = new PdfPTable(2);
             infoTable.setWidthPercentage(100);
-            infoTable.setWidths(new float[]{1, 3});
+            infoTable.setWidths(new float[] { 1, 3 });
             addInfoRow(infoTable, "Name:", dto.getStudentName());
             addInfoRow(infoTable, "Student ID:", dto.getStudentId());
             addInfoRow(infoTable, "Program:", dto.getProgram());
@@ -165,7 +245,7 @@ public class PdfGeneratorService {
             document.add(new Paragraph("\n"));
             PdfPTable gradesTable = new PdfPTable(5);
             gradesTable.setWidthPercentage(100);
-            gradesTable.setWidths(new float[]{1, 3, 1, 1, 2});
+            gradesTable.setWidths(new float[] { 1, 3, 1, 1, 2 });
             addTableHeader(gradesTable, "Code UE");
             addTableHeader(gradesTable, "Matière");
             addTableHeader(gradesTable, "Crédits");
@@ -188,7 +268,7 @@ public class PdfGeneratorService {
             document.add(new Paragraph("\n"));
             PdfPTable resultsTable = new PdfPTable(2);
             resultsTable.setWidthPercentage(100);
-            resultsTable.setWidths(new float[]{1, 3});
+            resultsTable.setWidths(new float[] { 1, 3 });
             addInfoRow(resultsTable, "Enrolled Credits:", String.valueOf(dto.getEnrolledCredits()));
             addInfoRow(resultsTable, "Validated Credits:", String.valueOf(dto.getValidatedCredits()));
             addInfoRow(resultsTable, "Average:", String.format("%.1f/20", dto.getAverage()));
@@ -267,10 +347,14 @@ public class PdfGeneratorService {
     }
 
     private String getMention(double grade) {
-        if (grade >= 16) return "Très Bien";
-        if (grade >= 14) return "Bien";
-        if (grade >= 12) return "Assez Bien";
-        if (grade >= 10) return "Passable";
+        if (grade >= 16)
+            return "Très Bien";
+        if (grade >= 14)
+            return "Bien";
+        if (grade >= 12)
+            return "Assez Bien";
+        if (grade >= 10)
+            return "Passable";
         return "Échec";
     }
 
@@ -281,7 +365,7 @@ public class PdfGeneratorService {
 
     public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList) throws DocumentException {
         try (ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
-             ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
+                ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
 
             for (TranscriptPdfDto dto : dtoList) {
                 ByteArrayInputStream pdfStream = generateTranscriptPdf(dto, null);
@@ -304,9 +388,10 @@ public class PdfGeneratorService {
         }
     }
 
-    public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList, Long universityId) throws DocumentException {
+    public ByteArrayInputStream generateTranscriptsBatch(List<TranscriptPdfDto> dtoList, Long universityId)
+            throws DocumentException {
         try (ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
-             ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
+                ZipOutputStream zipOutputStream = new ZipOutputStream(zipOut)) {
 
             for (TranscriptPdfDto dto : dtoList) {
                 ByteArrayInputStream pdfStream = generateTranscriptPdf(dto, universityId); // <-- Passe l'ID ici
@@ -328,6 +413,7 @@ public class PdfGeneratorService {
             throw new DocumentException("Error during PDF batch generation", e);
         }
     }
+
     private String generatePdfFileName(TranscriptPdfDto dto) {
         String nameClean = dto.getStudentName()
                 .replaceAll("[^a-zA-Z0-9\\-_\\s]", "")
@@ -337,7 +423,7 @@ public class PdfGeneratorService {
     }
 
     public List<TranscriptPdfDto> getTranscriptsBySemester(String semester) {
-        // Récupérer les transcripts réels via le service
+
         List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(null, null, null);
         return transcripts.stream()
                 .filter(dto -> semester.equals("all") || dto.getSemester().equalsIgnoreCase(semester))
@@ -353,25 +439,26 @@ public class PdfGeneratorService {
                         .validatedCredits(dto.getCreditsValid() != null ? dto.getCreditsValid() : 0)
                         .totalValidatedCredits(dto.getTotalCreditsValid() != null ? dto.getTotalCreditsValid() : 0)
                         .cumulativeAverage(dto.getCumulativeAverage() != null ? dto.getCumulativeAverage() : 0.0)
-                        .appreciation("") // À adapter si tu veux une appréciation personnalisée
+                        .appreciation("")
                         .grades(dto.getGrades().stream().map(g -> new GradeDto(
                                 g.getCode(),
                                 g.getMajorName(),
                                 g.getValue(),
-                                g.getCredit()
-                        )).collect(Collectors.toList()))
+                                g.getCredit())).collect(Collectors.toList()))
                         .build())
                 .collect(Collectors.toList());
     }
 
-    public List<TranscriptPdfDto> getTranscriptsByIds(List<Long> studentIds, List<Long> semesterIds, String universityYear) {
+    public List<TranscriptPdfDto> getTranscriptsByIds(List<Long> studentIds, List<Long> semesterIds,
+            String universityYear) {
         if (studentIds == null || studentIds.isEmpty()) {
             studentIds = userRepository.findByRole(Role.STUDENT).stream().map(User::getId).collect(Collectors.toList());
         }
         if (semesterIds == null || semesterIds.isEmpty()) {
             semesterIds = semesterRepository.findAll().stream().map(Semester::getId).collect(Collectors.toList());
         }
-        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(studentIds, semesterIds, universityYear);
+        List<TranscriptDTO> transcripts = transcriptService.getTranscriptsFlexible(studentIds, semesterIds,
+                universityYear);
         return transcripts.stream()
                 .map(dto -> TranscriptPdfDto.builder()
                         .studentName(dto.getName())
@@ -385,13 +472,12 @@ public class PdfGeneratorService {
                         .validatedCredits(dto.getCreditsValid() != null ? dto.getCreditsValid() : 0)
                         .totalValidatedCredits(dto.getTotalCreditsValid() != null ? dto.getTotalCreditsValid() : 0)
                         .cumulativeAverage(dto.getCumulativeAverage() != null ? dto.getCumulativeAverage() : 0.0)
-                        .appreciation("") // À adapter si tu veux une appréciation personnalisée
+                        .appreciation("")
                         .grades(dto.getGrades().stream().map(g -> new GradeDto(
                                 g.getCode(),
                                 g.getMajorName(),
                                 g.getValue(),
-                                g.getCredit()
-                        )).collect(Collectors.toList()))
+                                g.getCredit())).collect(Collectors.toList()))
                         .build())
                 .collect(Collectors.toList());
     }
